@@ -9,7 +9,9 @@ Framework in `crates/`: copied from recomp_kit c426817 2026-12-24.
 2. The game starts up to its first picture: missing Windows functions, DirectDraw in 2D, the
    game's files read from the five images without a visible change of CDs. **Done**
    (2026-12-25): the logos, the intro and the title show; see "Stage 3 starts here".
-3. Sound and speech.
+3. Sound and speech. **Done** (2026-12-25) without a design: the framework's DirectSound
+   plays the game's own mix; the user listened (logos, intro, opening scenes) and found it
+   right.
 4. Better than the original: sharp scaling to today's resolutions, frame rate, window and
    full screen, saved games, the launcher in German and in the game's look.
 
@@ -49,8 +51,7 @@ Seen since (2026-12-25, before stage 3's design):
   `GetDoubleClickTime` was missing, a switch of 709 cases was read to its 512th.
 - Sound: `--audio-out=file.wav` holds sound through the logos, the intro and the scenes,
   speech included by its levels, without a gap, a click or a repeated block; in the menu and
-  in the waiting kitchen it is silent. Nobody has listened to it yet: pitch, speed, and whether
-  speech fits the mouths are the user's to hear. The game mixes itself (a thread of its own,
+  in the waiting kitchen it is silent. The user listened (2026-12-25): it sounds right. The game mixes itself (a thread of its own,
   `MIXER.cpp`) into DirectSound's primary buffer; `win32::platform::dsound` plays that.
 - Clicks of `--input` need `*400`: the game takes its 9 pictures a second, a click of 100 ms
   can fall between two.
@@ -61,8 +62,11 @@ Not seen yet:
   0x460bd0) for a moment in the hard-disk mode. If it does: a hook.
 - The game's own mouse pointer was built but not seen (a screenshot does not hold the
   system's pointer).
-- 9 pictures a second everywhere (logos, menu, scenes), and stops of 3 to 8 s when a scene
-  loads (sound goes on): the game's own pace or ours? (`--prof`, GUIDE 8a)
+- 9 pictures a second everywhere (logos, menu, scenes) are the game's own pace: `--prof`
+  shows every thread waiting (`WaitForSingleObject`, `WaitForMultipleObjects` 18 times in
+  2 s, `GetMessageA`), no time in our code or the game's. More pictures a second is stage 4's
+  (the game's clock, not speed). The stops of 3 to 8 s when a scene loads (sound goes on)
+  were not measured: reading 600 MB files out of raw images is the suspect.
 - The kitchen played by hand: walking, the things to click, speech on a click.
 - `DATA\*.$ST` (`MENU.$ST`, `VVI2.$ST`, `VVK2.$ST`...): opened for writing (disposition 2)
   when a scene is left: the scene's state, written by the game. Where they land was not
@@ -79,8 +83,8 @@ a string (the EXE holds its functions' names and source file names as text).
 
 ## Open
 
-- Next: stage 3 (sound and speech): its design first (German, for the user's approval), then
-  its plan. Before it, the list "Not seen yet" above.
+- Next: stage 4 (better than the original): its design first (German, for the user's
+  approval), then its plan. The list "Not seen yet" above goes with it.
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
   over whole, then the main window, the three USER32 imports and the big jump tables, with
   two entries in its LESSONS.md). Later framework changes: again into the kit (ask the user).
@@ -124,7 +128,7 @@ a string (the EXE holds its functions' names and source file names as text).
 
 - [x] the first scene starts (the opening plays by itself up to the kitchen)
 - [ ] the first scene played by hand
-- [ ] sound, music, videos
+- [x] sound, music, speech (heard by the user in the opening)
 - [ ] saving and loading
 - [ ] the whole game played through
 
