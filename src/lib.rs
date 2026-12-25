@@ -10,16 +10,46 @@ use recomp::ver::Version;
 use win32::platform::options::{self, Page};
 use win32::platform::vfs::{Mount, Target};
 use win32::game::Palette;
+use win32::game::Edition;
 use win32::{Game, Identity};
 
 /// The versions of the game's EXE this port knows; the first is the reference version: every
 /// address in this crate (hooks, symbols.txt) is one of its addresses (`Us(0x...)`).
-static VERSIONS: [Version; 1] = [Version {
-    // CRUX.EXE of the German release, version 1.10G (VERSION.INF), 1 036 288 bytes
-    sha256: "4dd7e01d4751060a938278b5f517b118a34825877aae1e991389a2907a0be5cd",
-    name: "DE 1.10G",
-    map: None,
-}];
+static VERSIONS: [Version; 2] = [
+    Version {
+        // CRUX.EXE of the German release, version 1.10G (VERSION.INF), 1 036 288 bytes
+        sha256: "4dd7e01d4751060a938278b5f517b118a34825877aae1e991389a2907a0be5cd",
+        name: "DE 1.10G",
+        map: None,
+    },
+    Version {
+        // CRUX.EXE of the English release "Dementia", version 1.11E, 1 040 896 bytes. The map:
+        // `rtools vermatch <DE> <EN> --seeds <the addresses of hooks.rs> --pairs
+        // data/pairs-en111.txt`
+        sha256: "f4e2b66cd2ac09b55c22a80ec4af3bc7e3766004430ea4e4c7c12d75f8cc2c33",
+        name: "EN 1.11E",
+        map: Some(include_str!("../data/map-en111.txt")),
+    },
+];
+
+/// The game's editions: each with five CDs of its own, the game's files in a folder named
+/// after the language (the CD's `<LANGUAGE>.ID` names it).
+static EDITIONS: [Edition; 2] = [
+    Edition {
+        name: "German",
+        title: "Granny",
+        versions: &["DE 1.10G"],
+        discs: &["GRANNY1", "GRANNY2", "GRANNY3", "GRANNY4", "GRANNY5"],
+        cd_dir: "GERMAN",
+    },
+    Edition {
+        name: "English",
+        title: "Dementia",
+        versions: &["EN 1.11E"],
+        discs: &["DEMENTIA1", "DEMENTIA2", "DEMENTIA3", "DEMENTIA4", "DEMENTIA5"],
+        cd_dir: "ENGLISH",
+    },
+];
 
 static ID: Identity = Identity {
     title: "Granny",
@@ -36,7 +66,7 @@ static ID: Identity = Identity {
     cd_folder: None,
     // the CD's volume label and serial (GetVolumeInformationA): the first of the five CDs; the serial number is not known yet (PLAN.md)
     cd: Some(("GRANNY1", 0)),
-    discs: &["GRANNY1", "GRANNY2", "GRANNY3", "GRANNY4", "GRANNY5"],
+    editions: &EDITIONS,
     computer_name: "PC",
     // not known yet: the EXE holds no key's name as plain text (PLAN.md)
     registry_key: r"HKEY_LOCAL_MACHINE\Software\Granny",
@@ -52,8 +82,9 @@ static ID: Identity = Identity {
     // not installed from them, e.g. Some(&["Uninstal Files", "AVI Files"]); None: the files
     // lie on the CD as they are
     cab_left_out: None,
-    // the game is on CD 1 only inside the installer's archive (InstallShield 3)
-    z_archive: Some("GERMAN/DATA.Z"),
+    // the game is on CD 1 only inside the installer's archive (InstallShield 3), in the
+    // edition's folder
+    z_archive: Some("DATA.Z"),
     // network discovery (DirectPlay over UDP): 8 bytes of the game's own, question and answer
     net_magic: (b"GAMENET?", b"GAMENET!"),
     log_file: "granny.log",
@@ -93,12 +124,30 @@ impl Game for MyGame {
         SmcSpec::default()
     }
 
+    fn code_patches(&self) -> Vec<(u32, &'static [u8], &'static [u8])> {
+        // The English EXE writes a debug log, `ADVENT.OUT` beside the program: a line for
+        // about every step, the file opened and closed for each (120 KB a minute, without an
+        // end). The German one has these four functions no more. They return at once (cdecl:
+        // `push ebp` becomes `ret`). Addresses of EN 1.11E, not of the reference version.
+        match recomp::ver::name() {
+            "EN 1.11E" => [0x41a740, 0x41a8b0, 0x41aa80, 0x41ac20]
+                .into_iter()
+                .map(|a| (a, &[0x55u8][..], &[0xc3u8][..]))
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
     fn hooks(&self) -> Vec<(u32, recomp::rt::Hook)> {
         hooks::all()
     }
 
     fn text(&self, english: &'static str) -> &'static str {
-        german::text(english)
+        // the port speaks the language of the edition
+        match win32::setup::edition().name {
+            "German" => german::text(english),
+            _ => english,
+        }
     }
 
     fn options(&self) -> Vec<Page> {
@@ -138,7 +187,7 @@ impl Game for MyGame {
         }];
         // the scenes themselves stay in the CD images (`ini`)
         for n in 0..ini::DISCS {
-            for (ext, file) in [("RES", "GERMAN/ADVENT.RES"), ("IDX", "GERMAN/ADVENT.IDX")] {
+            for (ext, file) in [("RES", "ADVENT.RES"), ("IDX", "ADVENT.IDX")] {
                 v.push(Mount {
                     guest: format!("{}\\ADVENT.cd{}.{ext}", ini::RES_DIR, n + 1),
                     to: Target::Disc(n, file),
@@ -148,9 +197,9 @@ impl Game for MyGame {
         // files the game looks for in its data path (the folder it is started in: the program
         // folder) and the installer leaves on the CDs; they are the same on all five
         for (file, on_cd) in [
-            ("ADVENT.000", "GERMAN/ADVENT.000"),
-            ("ADVENT.RTS", "GERMAN/ADVENT.RTS"),
-            ("SENTENCE.BIN", "GERMAN/SENTENCE.BIN"),
+            ("ADVENT.000", "ADVENT.000"),
+            ("ADVENT.RTS", "ADVENT.RTS"),
+            ("SENTENCE.BIN", "SENTENCE.BIN"),
         ] {
             v.push(Mount {
                 guest: format!("{}\\{file}", ID.install_dir),
@@ -168,7 +217,8 @@ impl Game for MyGame {
         let from_cd = || {
             use std::io::Read;
             let mut data = Vec::new();
-            win32::platform::vfs::open(0, "GERMAN/ADVENT.INI")?
+            let dir = win32::setup::edition().cd_dir;
+            win32::platform::vfs::open(0, &format!("{dir}/ADVENT.INI"))?
                 .read_to_end(&mut data)
                 .ok()?;
             Some(data)

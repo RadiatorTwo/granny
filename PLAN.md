@@ -15,6 +15,11 @@ Framework in `crates/`: copied from recomp_kit c426817 2026-12-24.
 4. Better than the original: sharp scaling to today's resolutions, frame rate, window and
    full screen, saved games, the launcher in German and in the game's look.
 
+5. Other languages: the English edition "Dementia" (design
+   `docs/superpowers/specs/2026-12-25-andere-sprachen-design.md`, plan
+   `docs/superpowers/plans/2026-12-25-andere-sprachen.md`). **Done** (2026-12-25) but for what
+   only a hand can try, see "Open".
+
 ## Stage 3 starts here
 
 Stage 2 (design `docs/superpowers/specs/2026-12-25-erstes-bild-design.md`, plan
@@ -83,6 +88,21 @@ a string (the EXE holds its functions' names and source file names as text).
 `FindTextA`, `ReplaceTextA`.
 
 ## Open
+
+- Other languages (stage 5, 2026-12-25). Seen in scripted runs with the English images: the
+  change from German (saves into `aside-German`), the menu "Dementia", a new game up to the
+  kitchen, the inventory, saving as "Oma" (our dialog in English), the line of a drag (the
+  hook, through the address map), F10 in English, the launcher "Dementia" in English; then
+  back to German: `test.SAV` and the scene states back, the English ones in `aside-English`.
+  **Not tried:** choosing an image of the other edition in the launcher by hand (the code path
+  `choose_disc`; the scripted runs wrote `launcher.cfg`), loading a save in English, a scene of
+  another CD, and whether a save of one edition loads in the other (they are kept apart).
+  - The folder for the edition set aside holds all its files, not the saves alone (the design
+    said `saves-<Sprache>`): so nothing is deleted and no file of the other edition stays.
+  - 60 of 3933 paired functions differ between 1.10G and 1.11E; none is hooked. `symbols.txt`
+    is by German addresses (`Us`).
+  - Framework changes for recomp_kit (ask the user): `Edition`, `setup` (editions, the change),
+    `vfs::on_disc`, the launcher, `rtools vermatch --pairs` seeding the other EXE.
 
 - Frame rate (stage 4, 2026-12-25; the user: the animations must not run faster, only the
   mouse is to be smooth, above all the line of a drag). The game's clock (0x42a9f0) is 9

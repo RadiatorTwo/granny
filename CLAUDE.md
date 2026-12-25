@@ -50,8 +50,22 @@ boundaries (`data/functions.json`) and our notes by address (`data/symbols.txt`)
   `setup::{image_label, find_discs, saved_discs}` (a game's several CDs found by their
   labels), and the launcher's list of the CDs (`saves::Settings::discs`, lines `disc1=`...
   in `launcher.cfg`; `granny` alone installs from the saved image of CD 1).
-- `tests/install.rs`: setup checked with the real images in `game_images/` (each test passes
-  with a note when they are not there).
+- Editions (languages; one installed at a time, the user's choice 2026-12-25):
+  `Identity::editions` (`win32::game::Edition`: name, title, EXE versions, CD labels, the
+  folder on the CDs). `setup::edition()` is the one the launcher's saved images are, else the
+  installed one. `Identity::z_archive` and `Target::Disc` paths are below the edition's folder.
+  When the image of CD 1 is another edition's than the installed EXE, `setup::change_edition`
+  (at every start, `game_exe`) moves the installed edition's files into
+  `game_files/Granny/aside-<name>` (saves never over one another, nothing deleted but
+  `compiled.bin`), installs the other and brings its saves back. `Game::text` is German only
+  for the German edition; the launcher shows the edition's title.
+- A new edition: its EXE into `VERSIONS` with a map (`rtools vermatch <DE> <new> --seeds
+  <the addresses of hooks.rs> --pairs data/pairs-<name>.txt`; hooked functions are reached
+  only through pointers, so they are paired by hand in the pairs file), an `Edition`, its
+  words if the port is to speak the language.
+- `tests/install.rs`: setup checked with the real images in `game_images/German/CD1..5`
+  (.cue + .bin) and `game_images/English/DEMENTIA1..5.iso` (each test passes with a note when
+  they are not there).
 - Trying it out: both programs side by side, e.g. the launcher copied into `target/release`
   (`game_files/` and `launcher.cfg` appear there, outside the repository).
 - `src/hooks.rs`: game functions replaced by Rust (`call_original` runs the game's own). Now:
@@ -66,6 +80,11 @@ boundaries (`data/functions.json`) and our notes by address (`data/symbols.txt`)
   EXE's path, if given, is the first argument that is not an option.
 
 ## Known facts about the game
+
+- The English edition "Dementia": `CRUX.EXE` 1.11E (1 040 896 bytes), labels `DEMENTIA1` to
+  `DEMENTIA5`, the folder `ENGLISH`, `DATA.Z` with `CHANGECD.PAL` and `CHANGECD.SMA` more. Its
+  EXE writes a debug log `ADVENT.OUT` (four functions the German one has not): switched off
+  with `code_patches` (`src/lib.rs`). What follows is the German edition.
 
 - The game: `CRUX.EXE` (German release 1.10G, 1 036 288 bytes), a 32-bit Windows program
   built with Visual C++ ("C:\DevStudio\Projects\Crux\*.cpp" in its strings). Imports:

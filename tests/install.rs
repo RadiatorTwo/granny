@@ -1,5 +1,6 @@
 //! Setting the game up from the player's CD images, checked with the real ones: they are
-//! looked for in `game_images/CD1` ... `CD5` of the checkout (never in the repository). Without
+//! looked for in `game_images/German/CD1` ... `CD5` (.cue with .bin) and
+//! `game_images/English/DEMENTIA1.iso` ... of the checkout (never in the repository). Without
 //! them each test says so and passes.
 
 use std::path::{Path, PathBuf};
@@ -11,10 +12,23 @@ fn game() {
     SET.call_once(|| win32::game::set(&granny::GAME));
 }
 
-/// The .cue of CD `n` in the checkout's `game_images`, if it is there.
+/// The .iso of CD `n` of the English edition in the checkout's `game_images`, if it is there.
+fn en(n: u32) -> Option<PathBuf> {
+    let iso = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("game_images")
+        .join("English")
+        .join(format!("DEMENTIA{n}.iso"));
+    if !iso.is_file() {
+        eprintln!("no {}: not tested", iso.display());
+    }
+    iso.is_file().then_some(iso)
+}
+
+/// The .cue of CD `n` of the German edition in the checkout's `game_images`, if it is there.
 fn cd(n: u32) -> Option<PathBuf> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("game_images")
+        .join("German")
         .join(format!("CD{n}"));
     let cue = std::fs::read_dir(&dir).ok().and_then(|d| {
         d.flatten()
@@ -305,4 +319,179 @@ fn the_cds_share_everything_but_their_scenes() {
         assert!(in_image(&one, &path).0 == in_image(&two, &path).0, "{name}");
     }
     assert!(in_image(&one, "GERMAN/ADVENT.IDX").0 != in_image(&two, "GERMAN/ADVENT.IDX").0);
+}
+
+// ---- editions: the English "Dementia" -----------------------------------------------------------
+
+#[test]
+fn installs_the_english_edition_from_its_cd1() {
+    game();
+    let Some(iso) = en(1) else { return };
+    let root = temp("english");
+    let exe = win32::setup::install_image(&iso, &root).unwrap();
+    let folder = root.join("Granny");
+    assert_eq!(exe, folder.join("CRUX.EXE"));
+    for n in FILES.iter().chain(&["CHANGECD.PAL", "CHANGECD.SMA"]) {
+        assert!(folder.join(n).is_file(), "{n}");
+    }
+    assert_eq!(std::fs::metadata(&exe).unwrap().len(), 1_040_896);
+    assert_eq!(win32::setup::check(&exe).unwrap().name, "EN 1.11E");
+    assert_eq!(win32::setup::installed_edition(&root).unwrap().name, "English");
+    assert_eq!(std::fs::read(folder.join("LANGUAGE.ID")).unwrap().trim_ascii(), b"English");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn finds_the_english_five_as_isos() {
+    game();
+    let Some(first) = en(1) else { return };
+    let found = win32::setup::find_discs(&first);
+    assert_eq!(found.len(), 5);
+    for (n, p) in found.iter().enumerate() {
+        let p = p.as_ref().unwrap_or_else(|| panic!("CD {} not found", n + 1));
+        assert!(p.extension().unwrap().eq_ignore_ascii_case("iso"), "{}", p.display());
+        assert_eq!(win32::setup::image_label(p).unwrap(), format!("DEMENTIA{}", n + 1));
+    }
+    // from any of them
+    let found = win32::setup::find_discs(&en(4).unwrap());
+    assert_eq!(found[0].as_deref(), Some(first.as_path()));
+}
+
+/// The scenes of the English CDs are read as the German ones': from the folder ENGLISH.
+#[test]
+fn the_english_cds_share_everything_but_their_scenes() {
+    let (Some(one), Some(two)) = (en(1), en(2)) else { return };
+    let whole = |iso: &Path, name: &str| {
+        let mut i = win32::iso::Iso::open(iso).unwrap();
+        let top = i.root();
+        let dir = i.get(&top, "ENGLISH").unwrap();
+        let e = i.get(&dir, name).unwrap_or_else(|| panic!("{name}"));
+        let mut v = Vec::new();
+        i.read(&e, &mut v).unwrap();
+        v
+    };
+    for name in ["ADVENT.000", "ADVENT.RTS", "SENTENCE.BIN", "ADVENT.INI"] {
+        assert!(whole(&one, name) == whole(&two, name), "{name}");
+    }
+    assert!(whole(&one, "ADVENT.IDX") != whole(&two, "ADVENT.IDX"));
+}
+
+#[test]
+fn an_edition_takes_only_its_own_cds() {
+    game();
+    let dir = temp("mixed");
+    for (name, label) in [
+        ("a.iso", "DEMENTIA2"),
+        ("b.iso", "GRANNY1"),
+        ("c.iso", "GRANNY2"),
+        ("d.iso", "DEMENTIA1"),
+        ("e.iso", "dementia3"),
+    ] {
+        built_image(&dir.join(name), label);
+    }
+    let p = |n: &str| Some(dir.join(n));
+    assert_eq!(
+        win32::setup::find_discs(&dir.join("b.iso")),
+        vec![p("b.iso"), p("c.iso"), None, None, None]
+    );
+    assert_eq!(
+        win32::setup::find_discs(&dir.join("e.iso")),
+        vec![p("d.iso"), p("a.iso"), p("e.iso"), None, None]
+    );
+    let (e, k) = win32::setup::disc_of(&dir.join("e.iso")).unwrap().unwrap();
+    assert_eq!((e.name, e.title, e.cd_dir, k), ("English", "Dementia", "ENGLISH", 2));
+    // the launcher's file: the first CD in its place says which edition, the others' images
+    // do not count
+    let line = |n: u32, f: &str| format!("disc{n}={}\n", dir.join(f).display());
+    std::fs::write(
+        dir.join(win32::setup::DISCS_FILE),
+        line(1, "d.iso") + &line(2, "c.iso") + &line(3, "e.iso") + &line(4, "a.iso"),
+    )
+    .unwrap();
+    assert_eq!(
+        win32::setup::saved_discs(&dir),
+        vec![p("d.iso"), None, p("e.iso"), None, None]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Changing the language: the installed edition's files wait in a folder of their own, the
+/// saves of each edition are there when it is the installed one, and no save is lost or
+/// written over.
+#[test]
+fn changing_the_edition_keeps_each_ones_saves() {
+    game();
+    let (Some(de), Some(en)) = (cd(1), en(1)) else { return };
+    let root = temp("change");
+    let folder = root.join("Granny");
+    let read = |name: &str| std::fs::read_to_string(folder.join(name)).ok();
+    win32::setup::install_image(&de, &root).unwrap();
+    for (name, text) in [("Oma.SAV", "de"), ("MENU.$ST", "de menu"), ("registry.txt", "ours")] {
+        std::fs::write(folder.join(name), text).unwrap();
+    }
+    std::fs::write(folder.join("compiled.bin"), "code").unwrap();
+    // the same edition: nothing happens
+    win32::setup::change_edition(&root, &de).unwrap();
+    assert_eq!(read("Oma.SAV").as_deref(), Some("de"));
+    assert!(folder.join("compiled.bin").exists());
+    // CD 2 is no install disc: nothing happens
+    if let Some(two) = self::en(2) {
+        win32::setup::change_edition(&root, &two).unwrap();
+        assert_eq!(win32::setup::installed_edition(&root).unwrap().name, "German");
+    }
+
+    win32::setup::change_edition(&root, &en).unwrap();
+    assert_eq!(win32::setup::installed_edition(&root).unwrap().name, "English");
+    assert_eq!(read("LANGUAGE.ID").unwrap().trim(), "English");
+    assert!(folder.join("CHANGECD.SMA").is_file());
+    assert_eq!(read("Oma.SAV"), None);
+    assert_eq!(read("MENU.$ST"), None);
+    assert_eq!(read("registry.txt").as_deref(), Some("ours"));
+    assert!(!folder.join("compiled.bin").exists());
+    let aside = folder.join("aside-German");
+    assert_eq!(std::fs::read_to_string(aside.join("Oma.SAV")).unwrap(), "de");
+    assert_eq!(std::fs::metadata(aside.join("CRUX.EXE")).unwrap().len(), 1_036_288);
+
+    // a save of the same name in English, and back
+    std::fs::write(folder.join("Oma.SAV"), "en").unwrap();
+    win32::setup::change_edition(&root, &de).unwrap();
+    assert_eq!(win32::setup::installed_edition(&root).unwrap().name, "German");
+    assert_eq!(read("LANGUAGE.ID").unwrap().trim(), "German");
+    assert_eq!(read("Oma.SAV").as_deref(), Some("de"));
+    assert_eq!(read("MENU.$ST").as_deref(), Some("de menu"));
+    assert!(!folder.join("CHANGECD.SMA").exists(), "the other edition's files are gone");
+    let aside_en = folder.join("aside-English");
+    assert_eq!(std::fs::read_to_string(aside_en.join("Oma.SAV")).unwrap(), "en");
+    assert!(!aside.join("Oma.SAV").exists());
+
+    // a save set aside before and one of its name now: both are kept
+    std::fs::write(aside.join("Oma.SAV"), "old").unwrap();
+    win32::setup::change_edition(&root, &en).unwrap();
+    assert_eq!(read("Oma.SAV").as_deref(), Some("en"));
+    assert_eq!(std::fs::read_to_string(aside.join("Oma.SAV")).unwrap(), "old");
+    assert_eq!(std::fs::read_to_string(aside.join("Oma (2).SAV")).unwrap(), "de");
+    // set up as at a start: the game is whole
+    let exe = win32::setup::game_exe(&root).unwrap();
+    assert_eq!(win32::setup::check(&exe).unwrap().name, "EN 1.11E");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// An image that is no install disc of the edition wanted changes nothing.
+#[test]
+fn a_change_that_cannot_be_made_touches_nothing() {
+    game();
+    let Some(de) = cd(1) else { return };
+    let root = temp("nochange");
+    let folder = root.join("Granny");
+    win32::setup::install_image(&de, &root).unwrap();
+    std::fs::write(folder.join("Oma.SAV"), "de").unwrap();
+    // a CD 1 of the English edition by its label, without the installer
+    let fake = root.join("fake.iso");
+    built_image(&fake, "DEMENTIA1");
+    let e = win32::setup::change_edition(&root, &fake).unwrap_err();
+    assert!(e.contains("installer"), "{e}");
+    assert_eq!(std::fs::read_to_string(folder.join("Oma.SAV")).unwrap(), "de");
+    assert_eq!(win32::setup::installed_edition(&root).unwrap().name, "German");
+    assert!(!folder.join("aside-German").exists());
+    let _ = std::fs::remove_dir_all(&root);
 }

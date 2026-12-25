@@ -1,0 +1,9 @@
+# functions of DE 1.10G and where they are in EN 1.11E, found by hand (reached only through
+# pointers, so not found from the entry point): <reference> <other>, for rtools vermatch --pairs
+403540 403540   # the picture is shown
+412ac0 412ac0   # one step of composing
+41c5a0 41cb50   # surface blit
+41cdd0 41d380   # surface lock
+41d1a0 41d750   # surface unlock
+433370 433900   # the line of a drag
+434190 434720   # registers the line while the button is held
