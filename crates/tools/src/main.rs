@@ -11,6 +11,7 @@
 //! rtools dialogs  <exe>                     dialog templates and their controls
 //! rtools iso      <image> [--extract <dir>] the files of a CD image (.iso, .bin), or copy them out
 //! rtools iscab    <data1.hdr|data1.cab> [--extract <dir>]   an InstallShield 5/6 cabinet's files
+//! rtools isz      <data.z> [--extract <dir>]   an InstallShield 3 archive's files
 //! rtools movie    <file.mpg> [out dir]      decode an MPEG-1 movie (frames.rgb, audio.raw)
 //! rtools vermap   <reference exe> <other exe> <functions.json> [--show] [--check <file>]   address map between versions (--show: the alignment; --check: how the addresses in a file map)
 //! rtools vermatch <reference exe> <other exe> [--seeds <file>]   the same for a build whose functions changed or moved
@@ -120,12 +121,13 @@ fn main() {
         Some("dialogs") => dialogs(&args),
         Some("iso") => iso(&args),
         Some("iscab") => iscab(&args),
+        Some("isz") => isz(&args),
         Some("movie") => movie(&args),
         Some("vermap") => vermap::run(&args),
         Some("vermatch") => vermatch::run(&args),
         _ => {
             eprintln!(
-                "usage: rtools imports|missing|simd|dis|at|smc|dialogs|iso|iscab|movie|vermap|vermatch ... (see the source's head)"
+                "usage: rtools imports|missing|simd|dis|at|smc|dialogs|iso|iscab|isz|movie|vermap|vermatch ... (see the source's head)"
             );
             std::process::exit(2);
         }
@@ -358,6 +360,28 @@ fn iso(args: &[String]) {
         return;
     }
     show(&mut iso, &root, 0);
+}
+
+fn isz(args: &[String]) {
+    use win32::isz::Archive;
+    let p = plain(args);
+    let path = Path::new(p.get(1).expect("path to data.z"));
+    let z = std::fs::read(path).expect("cannot read the archive");
+    let a = Archive::parse(&z).unwrap_or_else(|e| panic!("{e}"));
+    let to = opt(args, "--extract").map(Path::new);
+    for f in &a.files {
+        let name = if f.folder.is_empty() {
+            f.name.clone()
+        } else {
+            format!("{}/{}", f.folder, f.name)
+        };
+        println!("{name} {}", f.size);
+        let Some(to) = to else { continue };
+        let data = a.unpack(&z, f).unwrap_or_else(|e| panic!("{e}"));
+        let out = to.join(&f.folder).join(&f.name);
+        std::fs::create_dir_all(out.parent().unwrap()).expect("cannot make the folder");
+        std::fs::write(&out, data).expect("cannot write the file");
+    }
 }
 
 fn iscab(args: &[String]) {
