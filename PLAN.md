@@ -44,6 +44,18 @@ launcher's `launcher.cfg`).
 
 ## Open
 
+- Next: the design for stage 2 (docs/superpowers/specs), then its plan. Stage 1's design and
+  plan are there as the pattern (German, for the user).
+- Left from stage 1's review (small, not fixed):
+  - a crafted archive can make `isz::Archive::parse` allocate much before it fails (the count
+    of files is checked after the entries are read);
+  - `setup::install` takes an image lying in game_files or next to the program before the
+    saved image of CD 1: with CD 2 there it fails with "holds no CRUX.EXE";
+  - an image chosen by hand as .bin is kept as the .bin, the search keeps the .cue;
+  - an image on a drive that is not plugged in is dropped from the launcher's list for good;
+  - a .cue in an old Windows encoding with an umlaut in the file name: a misleading message
+    (`data_track` reads it as UTF-8).
+
 - The launcher's page for the CDs was checked by screenshot only (the five images found from
   CD 1 and shown); Play and a wrong image chosen by hand were not clicked through.
 
