@@ -1,6 +1,7 @@
 # Granny in Rust
 
-Granny - Die Oma im Schleudertrauma (1997) recompiled to native code: your own copy of the game's EXE is translated to
+Armed & Delirious (1997; in Germany "Granny - Die Oma im Schleudertrauma", elsewhere in
+Europe "Dementia") recompiled to native code: your own copy of the game's EXE is translated to
 the machine code of your computer when the program starts, and Windows and DirectX are
 replaced by Rust code (OpenGL, winit, cpal, gilrs). Runs on 64-bit Windows and Linux.
 
