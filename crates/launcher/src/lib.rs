@@ -198,10 +198,12 @@ impl App {
         app.refresh_backups();
         let discs = win32::game::id().discs.len();
         if discs > 0 {
-            // a CD's place for each; an image that is no longer there is forgotten
+            // a CD's place for each; an image that is no longer there (a .cue: with the file it
+            // names) or not that CD's is forgotten
             app.settings.discs.resize(discs, String::new());
-            for d in &mut app.settings.discs {
-                if !Path::new(d.trim()).is_file() {
+            let labels = win32::game::id().discs;
+            for (d, label) in app.settings.discs.iter_mut().zip(labels) {
+                if !win32::setup::is_disc(Path::new(d.trim()), label) {
                     d.clear();
                 }
             }

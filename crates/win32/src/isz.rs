@@ -103,10 +103,15 @@ fn file_entry(z: &[u8], at: usize, folder: &str) -> Result<(File, usize), String
     if len == 0 {
         return Err("the archive's directory is damaged".into());
     }
+    // a name is a file's in one folder: nothing that leads out of it
+    let name = name(z, at + 0x1e, n)?;
+    if name.is_empty() || name == "." || name == ".." || name.contains(['\\', '/', ':']) {
+        return Err(format!("the archive holds a file with the name {name:?}"));
+    }
     Ok((
         File {
             folder: folder.to_string(),
-            name: name(z, at + 0x1e, n)?,
+            name,
             size: le32(z, at + 3)?,
             packed: le32(z, at + 7)?,
             offset: le32(z, at + 0x0b)?,
@@ -325,6 +330,17 @@ mod tests {
         assert_eq!((a.files[1].folder.as_str(), a.files[1].name.as_str()), ("program", "GAME.EXE"));
         assert_eq!((a.files[1].size, a.files[1].packed, a.files[1].offset), (13, 8, 263));
         assert_eq!(a.unpack(&z, &a.files[1]).unwrap(), b"AIAIAIAIAIAIA");
+    }
+
+    #[test]
+    fn parse_rejects_names_that_leave_the_folder() {
+        for name in ["..\\..\\x.dll", "a/b", "C:x", "..", ""] {
+            let z = build(&[("", &[(name, 13, &BLAST)])]);
+            assert!(Archive::parse(&z).is_err(), "{name:?}");
+        }
+        // a dot in a name is fine
+        let z = build(&[("", &[("DISK.1", 13, &BLAST)])]);
+        assert!(Archive::parse(&z).is_ok());
     }
 
     #[test]

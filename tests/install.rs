@@ -230,3 +230,32 @@ fn saved_discs_reads_the_launchers_file() {
     assert_eq!(win32::setup::saved_discs(&dir.join("none")), vec![None; 5]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_saved_image_must_be_that_cd() {
+    game();
+    let dir = temp("usable");
+    let one = dir.join("one.iso");
+    built_image(&one, "GRANNY1");
+    // a .cue whose .bin is gone, and the image of another CD
+    let cue = dir.join("three.cue");
+    std::fs::write(&cue, "FILE \"gone.bin\" BINARY\n").unwrap();
+    assert!(win32::setup::is_disc(&one, "granny1"));
+    assert!(!win32::setup::is_disc(&one, "GRANNY2"));
+    assert!(!win32::setup::is_disc(&cue, "GRANNY3"));
+    assert!(!win32::setup::is_disc(&dir.join("none.iso"), "GRANNY1"));
+    std::fs::write(
+        dir.join(win32::setup::DISCS_FILE),
+        format!(
+            "disc1={0}\ndisc2={0}\ndisc3={1}\n",
+            one.display(),
+            cue.display()
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        win32::setup::saved_discs(&dir),
+        vec![Some(one), None, None, None, None]
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}

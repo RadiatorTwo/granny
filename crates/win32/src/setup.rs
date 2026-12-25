@@ -279,13 +279,20 @@ pub fn find_discs(first: &Path) -> Vec<Option<PathBuf>> {
     found
 }
 
+/// `image` is there and the CD with the label `label` (a .cue: with the file it names).
+pub fn is_disc(image: &Path, label: &str) -> bool {
+    image_label(image).is_ok_and(|l| l.eq_ignore_ascii_case(label))
+}
+
 /// The file the launcher keeps the images in, next to the program.
 pub const DISCS_FILE: &str = "launcher.cfg";
 
 /// The images the launcher saved in `dir` (its lines `disc1=`...), in `Identity::discs`'
-/// order; None for a CD without a line and for an image that is no longer there.
+/// order; None for a CD without a line and for an image that is no longer there or not that
+/// CD's.
 pub fn saved_discs(dir: &Path) -> Vec<Option<PathBuf>> {
-    let mut out = vec![None; id().discs.len()];
+    let labels = id().discs;
+    let mut out = vec![None; labels.len()];
     let text = std::fs::read_to_string(dir.join(DISCS_FILE)).unwrap_or_default();
     for line in text.lines() {
         let Some((key, value)) = line.split_once('=') else {
@@ -293,8 +300,9 @@ pub fn saved_discs(dir: &Path) -> Vec<Option<PathBuf>> {
         };
         let n = key.strip_prefix("disc").and_then(|n| n.parse::<usize>().ok());
         let path = Path::new(value.trim_end_matches('\r'));
-        if let Some(slot) = n.and_then(|n| out.get_mut(n.wrapping_sub(1)))
-            && path.is_file()
+        let k = n.map_or(usize::MAX, |n| n.wrapping_sub(1));
+        if let Some(slot) = out.get_mut(k)
+            && is_disc(path, labels[k])
         {
             *slot = Some(path.to_path_buf());
         }
