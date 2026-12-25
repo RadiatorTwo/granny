@@ -49,6 +49,10 @@ pub struct Identity {
     /// (the uninstaller, drivers, the videos the CD also has loose). None: the game's files lie
     /// on the CD as they are
     pub cab_left_out: Option<&'static [&'static str]>,
+    /// the game is on its CD only inside an InstallShield 3 archive: its path on the CD
+    /// ("GERMAN/DATA.Z"). `setup` installs every file of it into the game folder, without the
+    /// archive's folders. None: no such archive
+    pub z_archive: Option<&'static str>,
     /// 8 bytes each: the network discovery question and answer (UDP)
     pub net_magic: (&'static [u8; 8], &'static [u8; 8]),
     /// the log file next to the program in release builds: "fcop.log"

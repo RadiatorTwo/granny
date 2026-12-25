@@ -43,6 +43,8 @@ static ID: Identity = Identity {
     // not installed from them, e.g. Some(&["Uninstal Files", "AVI Files"]); None: the files
     // lie on the CD as they are
     cab_left_out: None,
+    // the game is on CD 1 only inside the installer's archive (InstallShield 3)
+    z_archive: Some("GERMAN/DATA.Z"),
     // network discovery (DirectPlay over UDP): 8 bytes of the game's own, question and answer
     net_magic: (b"GAMENET?", b"GAMENET!"),
     log_file: "granny.log",

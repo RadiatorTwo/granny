@@ -274,7 +274,11 @@ fn from_folder(src: &Path, root: &Path) -> Result<(), String> {
         (None, Some(_)) => find(src, "data1.cab", 6),
         _ => None,
     };
-    if exe.is_none() && cab.is_none() {
+    let z = match (exe, id().z_archive) {
+        (None, Some(p)) => in_folder(src, p).and_then(|f| std::fs::read(f).ok()),
+        _ => None,
+    };
+    if exe.is_none() && cab.is_none() && z.is_none() {
         if let Some(other) = found.first() {
             check(other)?;
         }
@@ -301,6 +305,9 @@ fn from_folder(src: &Path, root: &Path) -> Result<(), String> {
     let game = root.join(folder());
     std::fs::create_dir_all(&game).map_err(|e| format!("{}: {e}", game.display()))?;
     let Some(exe) = exe else {
+        if let Some(z) = z {
+            return from_z(&z, &src.display().to_string(), &game);
+        }
         let dir = cab.as_deref().and_then(Path::parent).unwrap();
         let mut read = |name: &str| std::fs::read(in_folder(dir, name)?).ok();
         return from_cab(&mut read, &dir.display().to_string(), &game, "the CD");
@@ -416,10 +423,21 @@ fn install(root: &Path) -> Result<bool, String> {
         from_folder(&drive, root)?;
         return Ok(true);
     }
+    let game = root.join(folder());
+    // a copied CD in `root`: its InstallShield 3 archive
+    let archive = id()
+        .z_archive
+        .and_then(|p| p.rsplit(['\\', '/']).next())
+        .and_then(|name| find(root, name, 6));
+    if let Some(file) = archive {
+        eprintln!("setup: installing the game from {}", file.display());
+        let z = std::fs::read(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+        from_z(&z, &file.display().to_string(), &game)?;
+        return Ok(true);
+    }
     if id().cab_left_out.is_none() {
         return Ok(false);
     }
-    let game = root.join(folder());
     let cab = find(root, "data1.cab", 6);
     match cab.as_deref().and_then(Path::parent) {
         Some(dir) if !same(dir, &game) => {
@@ -493,7 +511,11 @@ fn from_image(path: &Path, root: &Path) -> Result<(), String> {
         (None, Some(_)) => iso.find(&top, "data1.cab", 6).map(|(dir, _)| dir),
         _ => None,
     };
-    if on_image.is_none() && cab.is_none() {
+    let z = match (&on_image, id().z_archive) {
+        (None, Some(p)) => iso_file(&mut iso, &top, p),
+        _ => None,
+    };
+    if on_image.is_none() && cab.is_none() && z.is_none() {
         if let Some(hash) = unknown_exe {
             return Err(unknown(&format!("{exe_name} on {}", path.display()), &hash));
         }
@@ -529,6 +551,9 @@ fn from_image(path: &Path, root: &Path) -> Result<(), String> {
         }
     }
     let game = root.join(folder());
+    if let (None, Some(z)) = (&on_image, &z) {
+        return from_z(z, &path.display().to_string(), &game);
+    }
     match (on_image, cab) {
         (Some((dir, exe)), _) => files_from_image(&mut iso, path, &dir, &exe, &game),
         (None, Some(dir)) => {
@@ -550,6 +575,71 @@ fn from_image(path: &Path, root: &Path) -> Result<(), String> {
         }
         (None, None) => unreachable!(),
     }
+}
+
+/// The image's file at `rel` ("GERMAN/DATA.Z", each part in any case) below `dir`.
+fn iso_file(iso: &mut Iso, dir: &crate::iso::Entry, rel: &str) -> Option<Vec<u8>> {
+    let mut at = dir.clone();
+    for part in rel.split(['\\', '/']).filter(|s| !s.is_empty()) {
+        at = iso.get(&at, part)?;
+    }
+    let mut bytes = Vec::with_capacity(at.size as usize);
+    iso.read(&at, &mut bytes).ok()?;
+    Some(bytes)
+}
+
+/// Install the game into `game` from the InstallShield 3 archive `z` (`Identity::z_archive`):
+/// every file of it, flat (the archive's folders, "program" and "data", are the installer's
+/// groups). `source` names the archive in messages. Files already in `game` are kept (each is
+/// written under another name until it is whole), the EXE comes last and only when it is a
+/// version we know: an interrupted start goes on.
+fn from_z(z: &[u8], source: &str, game: &Path) -> Result<(), String> {
+    let archive = crate::isz::Archive::parse(z).map_err(|e| format!("{source}: {e}"))?;
+    let (title, exe_name) = (id().title, id().exe);
+    for (k, f) in archive.files.iter().enumerate() {
+        if archive.files[..k]
+            .iter()
+            .any(|g| g.name.eq_ignore_ascii_case(&f.name))
+        {
+            return Err(format!("{source} holds two files called {}", f.name));
+        }
+    }
+    let exe = archive
+        .files
+        .iter()
+        .find(|f| f.name.eq_ignore_ascii_case(exe_name))
+        .ok_or_else(|| format!("{source} holds no {exe_name}: is it the {title} CD?"))?;
+    crate::splash::status("Reading the installer on the CD...");
+    let unpack = |f: &crate::isz::File| {
+        archive
+            .unpack(z, f)
+            .map_err(|e| format!("{source}: {e}"))
+    };
+    let exe_bytes = unpack(exe)?;
+    let hash = hex(&Sha256::digest(&exe_bytes));
+    if recomp::ver::known(id().versions, &hash).is_none() {
+        return Err(unknown(&format!("{exe_name} in {source}"), &hash));
+    }
+    std::fs::create_dir_all(game).map_err(|e| format!("{}: {e}", game.display()))?;
+    let write = |name: &str, bytes: &[u8]| {
+        let to = game.join(name);
+        if to.exists() {
+            return Ok(());
+        }
+        let part = game.join(format!("{name}.part"));
+        std::fs::write(&part, bytes)
+            .and_then(|_| std::fs::rename(&part, &to))
+            .map_err(|e| format!("{}: {e}", to.display()))
+    };
+    let total = archive.files.len() as f32;
+    for (k, f) in archive.files.iter().enumerate() {
+        if std::ptr::eq(f, exe) || game.join(&f.name).exists() {
+            continue;
+        }
+        crate::splash::progress("Installing the game...", k as f32 / total);
+        write(&f.name, &unpack(f)?)?;
+    }
+    write(exe_name, &exe_bytes)
 }
 
 /// The game folder's files as they lie on the image beside the EXE (`Identity::required`).
@@ -866,5 +956,21 @@ fn writable(dir: &Path) {
                 writable(&p);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn from_z_leaves_nothing_of_a_bad_archive() {
+        let dir = std::env::temp_dir().join(format!("setup-test-{}-z", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let e = from_z(b"not an archive", "data.z", &dir).unwrap_err();
+        assert!(e.contains("data.z"), "{e}");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
