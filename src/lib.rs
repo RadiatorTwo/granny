@@ -1,6 +1,7 @@
 //! Granny recompiled to native code with recomp_kit: who the game is and where it goes beyond
 //! plain Windows. The program (main.rs) runs it; the launcher (launcher/) shows its settings.
 
+pub mod german;
 pub mod hooks;
 pub mod ini;
 
@@ -97,45 +98,7 @@ impl Game for MyGame {
     }
 
     fn text(&self, english: &'static str) -> &'static str {
-        // the game is German: so are the words of our own dialogs
-        match english {
-            "Yes" => "Ja",
-            "No" => "Nein",
-            "Cancel" => "Abbrechen",
-            "Abort" => "Abbrechen",
-            "Retry" => "Wiederholen",
-            "Ignore" => "Ignorieren",
-            "Open" => "Laden",
-            "Save" => "Speichern",
-            "Save As" => "Spiel speichern",
-            "File name:" => "Name:",
-            "This file already exists. Replace it?" => {
-                "Diesen Spielstand gibt es schon. Ersetzen?"
-            }
-            // the settings menu (F10) and the launcher's tabs
-            "Display" => "Anzeige",
-            "Fullscreen" => "Vollbild",
-            "Borderless over the whole display (Alt+Enter too)" => {
-                "Randlos über den ganzen Bildschirm (auch Alt+Enter)"
-            }
-            "Resolution" => "Fenstergröße",
-            "The window's size and what is drawn at; Auto: the window's" => {
-                "Die Größe des Fensters; Auto: wie es gerade ist"
-            }
-            "Scaling" => "Skalierung",
-            "Sharp: hard pixels at any size. Whole: whole factors only. Smooth: blurred" => {
-                "Scharf: harte Pixel in jeder Größe. Pixelgenau: nur ganze Vielfache. Weich: geglättet"
-            }
-            "Sharp" => "Scharf",
-            "Whole" => "Pixelgenau",
-            "Smooth" => "Weich",
-            "Off" => "Aus",
-            "On" => "An",
-            "Close" => "Schließen",
-            "Arrows: choose and change   PgUp/PgDn: page" => "Pfeile: wählen und ändern",
-            "or Esc: close" => "oder Esc: schließen",
-            other => other,
-        }
+        german::text(english)
     }
 
     fn options(&self) -> Vec<Page> {

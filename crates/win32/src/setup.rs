@@ -783,7 +783,7 @@ fn from_z(z: &[u8], source: &str, game: &Path) -> Result<(), String> {
         .iter()
         .find(|f| f.name.eq_ignore_ascii_case(exe_name))
         .ok_or_else(|| format!("{source} holds no {exe_name}: is it the {title} CD?"))?;
-    crate::splash::status("Reading the installer on the CD...");
+    crate::splash::status(crate::game::text("Reading the installer on the CD..."));
     let unpack = |f: &crate::isz::File| {
         archive
             .unpack(z, f)
@@ -810,7 +810,7 @@ fn from_z(z: &[u8], source: &str, game: &Path) -> Result<(), String> {
         if std::ptr::eq(f, exe) || game.join(&f.name).exists() {
             continue;
         }
-        crate::splash::progress("Installing the game...", k as f32 / total);
+        crate::splash::progress(crate::game::text("Installing the game..."), k as f32 / total);
         write(&f.name, &unpack(f)?)?;
     }
     write(exe_name, &exe_bytes)

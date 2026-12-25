@@ -11,10 +11,9 @@
 mod look;
 
 fn main() -> launcher::eframe::Result {
-    // (`launcher::Plain` instead of `look::GameLook`: egui's own look, while there is none yet)
     let mut l = launcher::Launcher::new(&granny::GAME, look::GameLook, "granny");
     l.version = env!("CARGO_PKG_VERSION");
-    // l.icon = Some(launcher::egui::IconData { rgba, width, height });
+    l.icon = Some(look::icon());
     // l.tabs: the game's own tools, after the launcher's tabs
     launcher::run(l)
 }

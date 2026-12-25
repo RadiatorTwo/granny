@@ -144,7 +144,14 @@ a string (the EXE holds its functions' names and source file names as text).
     gibt es schon. Ersetzen?", `Enter` is Ja; the first button (`click@476,335`) loads. The
     inventory closes after either. When the game writes `RESCUE.SAV` was not seen. (The note
     above that the first button saves is wrong: it loads.)
-  - New in `crates/launcher`: `saves.rs`. New in `crates/win32` since recomp_kit's a581186 (ask before taking over): `display.rs`,
+  - Step 3 done, the look waiting for the user's word: the launcher's words go through
+    `Game::text` (`t`, `fill`), Granny's German is `src/german.rs`; the start window's fixed
+    lines too. `launcher/src/look.rs`: the menu's violet wall, leaning lilac capitals, orange
+    hearts, blossoms, an icon. The Game tab scrolls and cuts long paths; `--tab=N` shows a
+    tab at the start (GUI clicks do not reach the launcher). Still English: `win32::setup`'s
+    error messages (about 60, with values in them) and progress lines Granny never shows.
+    No font of its own (egui's): a free hand-lettered one would need a file and its licence.
+  - New in `crates/launcher`: `saves.rs`, `lib.rs`. New in `crates/win32` since recomp_kit's a581186 (ask before taking over): `display.rs`,
     `gl.rs`, `window.rs`, `options.rs`, `game.rs` (`game::text`).
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
   over whole, then the main window, the three USER32 imports and the big jump tables, with
@@ -199,7 +206,7 @@ a string (the EXE holds its functions' names and source file names as text).
 - [x] setup from the image of CD 1 (`z_archive`: the nine files of `GERMAN/DATA.Z`); the
       five images found by their labels (`discs`), kept by the launcher
 - [x] sharp scaling to any window, settings (F10); no widescreen (fixed 640x480 pictures)
-- [ ] launcher in the game's look (`launcher/src/look.rs`)
+- [x] launcher in German and in the game's look (`launcher/src/look.rs`; the user's to judge)
 - gamepad: dropped (a mouse adventure; the user, 2026-12-25)
 - [ ] release (tag `v*`)
 

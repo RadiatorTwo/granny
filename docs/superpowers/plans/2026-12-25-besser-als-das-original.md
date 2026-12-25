@@ -27,9 +27,14 @@ endet mit einer Prüfung (Test oder Bildschirmfoto) und einem lokalen Commit.
 
 ## 3. Launcher
 
-- [ ] Jedes Wort des Launchers durch `Game::text`; Grannys deutsche Wörter.
-- [ ] `launcher/src/look.rs` nach dem Menü des Spiels; Bildschirmfoto neben dem Menü für
-      den Nutzer.
+- [x] Jedes Wort des Launchers durch `Game::text` (`t`, `fill` für Sätze mit Lücken), auch
+      die festen Zeilen des Startfensters; Grannys deutsche Wörter in `src/german.rs` (Test:
+      jede Übersetzung behält ihre Lücken).
+- [x] `launcher/src/look.rs` nach dem Menü des Spiels (violette Wand, schräge fliederfarbene
+      Großbuchstaben, orange Blütenherzen, Blüten, eigenes Fenstersymbol). Die drei Seiten
+      per Bildschirmfoto geprüft (`--tab=N`). Der Nutzer entscheidet über das Aussehen.
+- [ ] Noch englisch: die Fehlermeldungen von `win32::setup` (rund 60) und die
+      Fortschrittszeilen mit Prozenten, die Granny nicht zeigt (Musik, Videos).
 
 ## 4. Wartezeiten und noch nie Gesehenes
 
