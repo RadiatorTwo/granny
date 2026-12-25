@@ -101,7 +101,7 @@ a string (the EXE holds its functions' names and source file names as text).
     see with a real mouse.**
   - The game's loops that wait for a picture spin (0x412be0 on 0x412ac0: 3.4 million calls a
     second during a drag, a core busy). During a drag they now rest a millisecond a round
-    (`win32::platform::pause`, new: sleeps with the turn given away; for recomp_kit). Other
+    (`win32::platform::pause`, new: sleeps with the turn given away; in recomp_kit too, local). Other
     such waits (scripts, 585 000 calls in the second a save loads) still spin: not looked at.
   - Not done: anything else that follows the mouse only once per picture (none known; the
     text under the mouse, if there is one, was not looked at).
