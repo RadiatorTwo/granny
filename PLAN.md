@@ -97,8 +97,9 @@ a string (the EXE holds its functions' names and source file names as text).
   names, taking (left click) and looking (right click) are the user's to try. The caption
   is empty (the game's text "INVNAME" is). The other four buttons are untried. Saving a
   game with a typed name and loading it again: untried.
-- Not in the kit yet (ask the user): `comctl.rs` with its hooks in `user32.rs`, the panel in
-  `window.rs`, the German letters of `dialog/font.rs`.
+- recomp_kit has the whole of `crates/win32` as of 2026-12-25 (its a581186, local): `comctl`,
+  the panel, the German letters, and with them the file dialogs and the two pointer fixes
+  (the same files). Later framework changes: ask the user again.
 - Scripted runs skip the logos and the intro with `char@1b` (the game reads Escape as
   WM_CHAR, a scripted `Escape` is the key alone): six of them from 3 s on, two seconds
   apart, bring the menu after 15 s instead of 72; seven more after "Neues Spiel" (16 s)
@@ -107,8 +108,8 @@ a string (the EXE holds its functions' names and source file names as text).
   approval), then its plan. The list "Not seen yet" above goes with it.
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
   over whole, then the main window, the three USER32 imports and the big jump tables, with
-  two entries in its LESSONS.md). Not in the kit yet (ask the user): `WM_SETCURSOR` before
-  each mouse message (`user32::set_cursor_lparam`).
+  two entries in its LESSONS.md). `WM_SETCURSOR` before each mouse message
+  (`user32::set_cursor_lparam`) followed with the inventory's commit.
 - A `throw` passes exception handlers that are not C++'s (`__try`/`__except` of the C
   runtime) without running them (a warning names the first). `__CxxFrameHandler` itself, the
   game's own copy, is never called.
