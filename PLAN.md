@@ -68,10 +68,9 @@ a string (the EXE holds its functions' names and source file names as text).
 
 - Next: stage 3 (sound and speech): its design first (German, for the user's approval), then
   its plan. Before it, the list "Not seen yet" above.
-- For recomp_kit too (ask the user; the kit is not changed from here): C++ exceptions
-  (`cxx_eh.rs`, `rt_catch`, the lifter's call), files out of images (`vfs.rs`,
-  `iso::IsoFile`, `Game::mounts`), the 8-bit screen by GDI palettes, `cursor.rs`,
-  `GetWindowPlacement`, `CreateMutexA`'s last error.
+- recomp_kit has everything of the framework up to here (2026-12-25, taken over whole: the
+  kit stood at the commit this copy was made from; its docs and template name the new parts).
+  Later framework changes: again into the kit (ask the user).
 - A `throw` passes exception handlers that are not C++'s (`__try`/`__except` of the C
   runtime) without running them (a warning names the first). `__CxxFrameHandler` itself, the
   game's own copy, is never called.

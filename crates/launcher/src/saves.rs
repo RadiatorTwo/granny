@@ -243,7 +243,7 @@ mod tests {
             image: "a".into(),
             perf_log: true,
             discs: vec![
-                r"C:\!Code2\gra nny\CD1\Granny - Die Oma (Germany) (Disc 1).cue".into(),
+                r"C:\My Games\CD 1\The Game (Germany) (Disc 1).cue".into(),
                 String::new(),
                 r"D:\Spiele\Übung\3.cue".into(),
                 String::new(),
