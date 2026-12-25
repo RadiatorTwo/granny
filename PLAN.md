@@ -40,37 +40,52 @@ What it took (each with a test):
   `SetCursor` with the game's own pointers (`platform/cursor.rs`), `GetWindowPlacement`,
   `SetWindowPlacement`; `mmioOpenA` and `CreateFileA` on files in an image.
 
-Not seen yet, to look at first:
+Seen since (2026-12-25, before stage 3's design):
 
-- The menu and a scene: the run was only watched to the title (a click at 30 s and Enter at
-  45 s were sent blind). `--input` to get through the intro, then the menu.
+- The menu shows 72 s after the start (the logos and the intro cannot be clicked away) and
+  answers: `--input="80000:click@227,180*400"` is "Neues Spiel". The opening scenes play
+  (the kitchen, the letter) and end in the kitchen, waiting for the player (150 s).
+  Three faults were in the way, see "Learned": input went to a hidden window,
+  `GetDoubleClickTime` was missing, a switch of 709 cases was read to its 512th.
+- Sound: `--audio-out=file.wav` holds sound through the logos, the intro and the scenes,
+  speech included by its levels, without a gap, a click or a repeated block; in the menu and
+  in the waiting kitchen it is silent. Nobody has listened to it yet: pitch, speed, and whether
+  speech fits the mouths are the user's to hear. The game mixes itself (a thread of its own,
+  `MIXER.cpp`) into DirectSound's primary buffer; `win32::platform::dsound` plays that.
+- Clicks of `--input` need `*400`: the game takes its 9 pictures a second, a click of 100 ms
+  can fall between two.
+
+Not seen yet:
+
 - A scene of another CD: whether the game shows its change-CD screen (`bunch_replace_disk`
   0x460bd0) for a moment in the hard-disk mode. If it does: a hook.
 - The game's own mouse pointer was built but not seen (a screenshot does not hold the
   system's pointer).
-- 9 pictures a second in the logos: the game's own pace or ours? (`--prof`, GUIDE 8a)
-- Sound: the game writes DirectSound's primary buffer (22050 Hz, stereo, 16 bits); nothing
-  was listened to.
-- `DATA\*.$ST`, `ENTRY.$ST`, `MENU.$ST`, `DATA\SENTENCE.BIN` are looked for and not found:
-  apparently normal (state files the game writes itself), not checked.
+- 9 pictures a second everywhere (logos, menu, scenes), and stops of 3 to 8 s when a scene
+  loads (sound goes on): the game's own pace or ours? (`--prof`, GUIDE 8a)
+- The kitchen played by hand: walking, the things to click, speech on a click.
+- `DATA\*.$ST` (`MENU.$ST`, `VVI2.$ST`, `VVK2.$ST`...): opened for writing (disposition 2)
+  when a scene is left: the scene's state, written by the game. Where they land was not
+  looked at.
 
 Reading the game's code: `rtools dis <exe> all` into a file, then search it for the address of
 a string (the EXE holds its functions' names and source file names as text).
 `rtools iso <image> --cat <path>` prints one file of an image.
 
-15 imports are not implemented yet (the start names them): COMCTL32 `CreateToolbarEx`,
+12 imports are not implemented yet (the start names them): COMCTL32 `CreateToolbarEx`,
 `ImageList_Create`, `ImageList_Remove`, `ImageList_ReplaceIcon`; KERNEL32 `FatalAppExitA`,
-`GetNumberOfConsoleInputEvents`, `GetThreadTimes`, `PeekConsoleInputA`; USER32 `CloseWindow`,
-`GetDoubleClickTime`, `RedrawWindow`; comdlg32 `CommDlgExtendedError`, `FindTextA`,
-`GetSaveFileNameA`, `ReplaceTextA`.
+`GetNumberOfConsoleInputEvents`, `GetThreadTimes`, `PeekConsoleInputA`; comdlg32
+`CommDlgExtendedError`, `FindTextA`, `GetSaveFileNameA`, `ReplaceTextA`.
 
 ## Open
 
 - Next: stage 3 (sound and speech): its design first (German, for the user's approval), then
   its plan. Before it, the list "Not seen yet" above.
-- recomp_kit has everything of the framework up to here (2026-12-25, taken over whole: the
+- recomp_kit has everything of the framework up to stage 2 (2026-12-25, taken over whole: the
   kit stood at the commit this copy was made from; its docs and template name the new parts).
-  Later framework changes: again into the kit (ask the user).
+  Not in the kit yet (ask the user): the main window is not a disabled one
+  (`user32::becomes_main`), `GetDoubleClickTime`, `CloseWindow`, `RedrawWindow`, jump tables
+  of more than 512 entries (`discover::MAX_TABLE`).
 - A `throw` passes exception handlers that are not C++'s (`__try`/`__except` of the C
   runtime) without running them (a warning names the first). `__CxxFrameHandler` itself, the
   game's own copy, is never called.
@@ -104,12 +119,13 @@ a string (the EXE holds its functions' names and source file names as text).
 
 - [x] the game opens its window (missing imports implemented in win32, or in this crate);
       logos, intro and title show (`--shot`)
-- [ ] the main menu shows (`--shot`)
-- [ ] the menu answers to mouse and keys (`--input`)
+- [x] the main menu shows (`--shot`)
+- [x] the menu answers to the mouse (`--input`); keys not tried
 
 ## 3. Playing
 
-- [ ] the first level starts and plays
+- [x] the first scene starts (the opening plays by itself up to the kitchen)
+- [ ] the first scene played by hand
 - [ ] sound, music, videos
 - [ ] saving and loading
 - [ ] the whole game played through
@@ -147,3 +163,10 @@ a string (the EXE holds its functions' names and source file names as text).
 - The list folder is the program folder with its last part replaced by `DATA`
   (`replace_path` 0x482e30): the program must lie in a folder of its own for that, so the
   game is shown `...\Granny\program`.
+- The game's first window is a disabled popup of no size with `DefWindowProc` as its
+  procedure (0x484edb, style 0x88000000: the owner of the real one, 0x484ca0). Taken as the
+  main window it swallowed every click and key: the menu never answered. The main window is
+  the first top-level one that is not disabled.
+- "call to unknown address 0x46728d", 30 s into the kitchen: case 0x203 of the script
+  interpreter's switch (0x46282f, 709 cases, table 0x468f27). Jump tables were read for 512
+  entries at most; a case only the entries behind name was never decoded.
