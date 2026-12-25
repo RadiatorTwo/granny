@@ -52,7 +52,7 @@ Adressen, die deutsche Ausgabe läuft nach jedem Schritt weiter.
 - [x] (Laden englisch nicht; dazu: das Debug-Protokoll `ADVENT.OUT` der englischen EXE
       abgestellt, `code_patches`) Geskriptete Läufe englisch: Menü, neue Partie, Küche, Speichern/Laden, Ziehen, F10;
       danach deutsch dasselbe kurz (nichts gebrochen), dazwischen der Wechsel mit Ständen.
-- [x] CLAUDE.md, PLAN.md. [ ] recomp_kit nach Rückfrage.
+- [x] CLAUDE.md, PLAN.md. [x] recomp_kit (lokal committet, nicht gepusht).
 
 ## Worauf zu achten ist
 

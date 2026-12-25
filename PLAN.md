@@ -101,8 +101,10 @@ a string (the EXE holds its functions' names and source file names as text).
     said `saves-<Sprache>`): so nothing is deleted and no file of the other edition stays.
   - 60 of 3933 paired functions differ between 1.10G and 1.11E; none is hooked. `symbols.txt`
     is by German addresses (`Us`).
-  - Framework changes for recomp_kit (ask the user): `Edition`, `setup` (editions, the change),
-    `vfs::on_disc`, the launcher, `rtools vermatch --pairs` seeding the other EXE.
+  - recomp_kit has the framework changes (2026-12-25, local commit, not pushed): `Edition`,
+    `setup` (editions, the change), `vfs::on_disc`, the launcher, `rtools vermatch --pairs`
+    seeding the other EXE; GUIDE section 9, LESSONS, the template's `editions: &[]` (the
+    template was not built: it builds only as a project of its own).
 
 - Frame rate (stage 4, 2026-12-25; the user: the animations must not run faster, only the
   mouse is to be smooth, above all the line of a drag). The game's clock (0x42a9f0) is 9
