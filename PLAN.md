@@ -60,8 +60,8 @@ Not seen yet:
 
 - A scene of another CD: whether the game shows its change-CD screen (`bunch_replace_disk`
   0x460bd0) for a moment in the hard-disk mode. If it does: a hook.
-- The game's own mouse pointer was built but not seen (a screenshot does not hold the
-  system's pointer).
+- The game's own mouse pointer in motion: it shows in the menu and follows the mouse (two
+  screenshots, two poses); whether its animation runs smoothly is the user's to see.
 - 9 pictures a second everywhere (logos, menu, scenes) are the game's own pace: `--prof`
   shows every thread waiting (`WaitForSingleObject`, `WaitForMultipleObjects` 18 times in
   2 s, `GetMessageA`), no time in our code or the game's. More pictures a second is stage 4's
@@ -87,7 +87,8 @@ a string (the EXE holds its functions' names and source file names as text).
   approval), then its plan. The list "Not seen yet" above goes with it.
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
   over whole, then the main window, the three USER32 imports and the big jump tables, with
-  two entries in its LESSONS.md). Later framework changes: again into the kit (ask the user).
+  two entries in its LESSONS.md). Not in the kit yet (ask the user): `WM_SETCURSOR` before
+  each mouse message (`user32::set_cursor_lparam`).
 - A `throw` passes exception handlers that are not C++'s (`__try`/`__except` of the C
   runtime) without running them (a warning names the first). `__CxxFrameHandler` itself, the
   game's own copy, is never called.
@@ -172,3 +173,8 @@ a string (the EXE holds its functions' names and source file names as text).
 - "call to unknown address 0x46728d", 30 s into the kitchen: case 0x203 of the script
   interpreter's switch (0x46282f, 709 cases, table 0x468f27). Jump tables were read for 512
   entries at most; a case only the entries behind name was never decoded.
+- The game's pointer (a small figure) is drawn by the game into its picture, not by Windows:
+  on `WM_SETCURSOR` over the client area the window procedure (0x4869bc) calls 0x41a0e0,
+  which hides Windows' pointer (`ShowCursor(0)`) and switches its own on. Windows sends
+  `WM_SETCURSOR` before every mouse message; we sent none, so there was no pointer at all
+  in the game (the user's find). Now sent when a mouse message is taken from the queue.

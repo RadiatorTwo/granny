@@ -441,6 +441,9 @@ fn take_hooked(c: &mut Cpu, min: u32, max: u32, remove: bool) -> Option<Msg> {
         if !remove {
             return Some(m);
         }
+        if let Some(lp) = set_cursor_lparam(m.msg) {
+            send(c, m.hwnd, WM_SETCURSOR, m.hwnd, lp);
+        }
         // which hooks get it, with which key: the game decides (default: key messages)
         let game = crate::game::game();
         let hooks: Vec<(u32, u32)> = st()
@@ -465,6 +468,17 @@ fn take_hooked(c: &mut Cpu, min: u32, max: u32, remove: bool) -> Option<Msg> {
             return Some(m);
         }
     }
+}
+
+const WM_SETCURSOR: u32 = 0x20;
+const HTCLIENT: u32 = 1;
+
+/// WM_SETCURSOR's lParam for a mouse message taken from the queue (the hit test in the low
+/// word, the message in the high one), none for any other message. Windows sends it to the
+/// window before each mouse message: a game that sets its own pointer there (Granny, whose
+/// animated pointer is set nowhere else) has none without it. Our window is all client area.
+fn set_cursor_lparam(msg: u32) -> Option<u32> {
+    (WM_MOUSEMOVE..=0x209).contains(&msg).then_some(HTCLIENT | msg << 16)
 }
 
 fn is_keyboard_hook_message(msg: u32) -> bool {
@@ -2171,6 +2185,15 @@ mod tests {
         // after the release a new press is queued, not folded
         q.push_back(msg(WM_KEYUP, 0x41, 0xc01e_0001));
         assert!(!fold_repeat(&mut q, WM_KEYDOWN, 0x41));
+    }
+
+    #[test]
+    fn a_mouse_message_asks_for_the_cursor_first() {
+        // WM_MOUSEMOVE and WM_LBUTTONDOWN over the client area; no key, no timer
+        assert_eq!(super::set_cursor_lparam(0x200), Some(0x0200_0001));
+        assert_eq!(super::set_cursor_lparam(0x201), Some(0x0201_0001));
+        assert_eq!(super::set_cursor_lparam(0x100), None);
+        assert_eq!(super::set_cursor_lparam(0x113), None);
     }
 
     #[test]
