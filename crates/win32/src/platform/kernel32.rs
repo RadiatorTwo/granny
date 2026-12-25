@@ -1301,6 +1301,9 @@ fn pulse_event(c: &mut Cpu) -> u32 {
 }
 
 fn create_mutex(c: &mut Cpu) -> u32 {
+    // a new mutex: Windows clears the last error (ERROR_ALREADY_EXISTS says "a second copy
+    // of me runs"; a game that asks must not find an older call's error here)
+    super::set_last_error(0);
     let owner = if arg(c, 1) != 0 { thread_id() } else { 0 };
     objects().add(Obj::Mutex {
         owner,

@@ -9,7 +9,7 @@
 //! rtools at       <exe> <addr>...           the instruction at each address
 //! rtools smc      <exe> [options]           self-modifying code: fields and rewritten code
 //! rtools dialogs  <exe>                     dialog templates and their controls
-//! rtools iso      <image> [--extract <dir>] the files of a CD image (.iso, .bin), or copy them out
+//! rtools iso      <image> [--extract <dir> | --cat <path>]   the files of a CD image (.iso, .bin), copy them out, or print one
 //! rtools iscab    <data1.hdr|data1.cab> [--extract <dir>]   an InstallShield 5/6 cabinet's files
 //! rtools isz      <data.z> [--extract <dir>]   an InstallShield 3 archive's files
 //! rtools movie    <file.mpg> [out dir]      decode an MPEG-1 movie (frames.rgb, audio.raw)
@@ -357,6 +357,16 @@ fn iso(args: &[String]) {
     if let (Some("--extract"), Some(to)) = (args.get(2).map(String::as_str), args.get(3)) {
         iso.extract(&root, to.as_ref())
             .expect("cannot extract the image");
+        return;
+    }
+    // --cat <path>: one file's contents to the standard output
+    if let (Some("--cat"), Some(path)) = (args.get(2).map(String::as_str), args.get(3)) {
+        let mut at = root;
+        for part in path.split(['/', '\\']).filter(|p| !p.is_empty()) {
+            at = iso.get(&at, part).unwrap_or_else(|| panic!("no {part} on the image"));
+        }
+        iso.read(&at, &mut std::io::stdout().lock())
+            .expect("cannot read the file");
         return;
     }
     show(&mut iso, &root, 0);

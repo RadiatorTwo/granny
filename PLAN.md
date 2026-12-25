@@ -14,22 +14,24 @@ Framework in `crates/`: copied from recomp_kit c426817 2026-12-24.
 
 ## Stage 2 starts here
 
-`granny.exe --trace-api` (2026-12-25): the game is installed from the image of CD 1, 4988
-functions compiled in 1.6 s, the EXE runs its C start-up and then ends on its own:
+The design: `docs/superpowers/specs/2026-12-25-erstes-bild-design.md` (2026-12-25, waiting
+for the user's approval; then its plan in `docs/superpowers/plans`). It holds what was read
+from the game's code: its folders, `ADVENT.INI`, the hard-disk mode `[Dev] MultiRes=1` with
+`ResPath<n>` and `ADVENT.cd<n>.RES`, the command-line switches.
 
-```text
-api GetStartupInfoA from 0x48bd5b
-api GetModuleHandleA from 0x48bd7c
-api CreateMutexA from 0x48407f
-api GetLastError from 0x484093
-... (critical sections: the C library closing down)
-api ExitProcess from 0x48b9ee
-ExitProcess(0)
-```
+Where the game stops (`granny.exe --trace-api`, 2026-12-25):
 
-Most likely its "am I running already?" check: `CreateMutexA`, then `GetLastError` must not
-be ERROR_ALREADY_EXISTS (183). Look at what `GetLastError` answers after `CreateMutexA` here
-(a value left from an earlier call?) and at the code after 0x484093. Not looked into in stage 1.
+1. Fixed: `CreateMutexA` ("CRUX_MUTEX") left an older error code, the game took itself for
+   running already (0x484093: `GetLastError` must be 0) and ended.
+2. No `ADVENT.INI` with `[Status] Inifile=1` in the program folder or the data path: a C++
+   exception (0x483f66). Tried by hand: the CD's `GERMAN/ADVENT.INI` plus `[Dev] MultiRes=1`
+   in `target/release/game_files/Granny` (still lying there; the design makes it at start).
+3. With it the game opens its window, `DirectDrawCreate`, `SetDisplayMode`, primary surface,
+   clipper, then an exception (0x484331): `GetDeviceCaps(SIZEPALETTE)` must be 256.
+
+Reading the game's code: `rtools dis <exe> all` into a file, then search it for the address of
+a string (the EXE holds its functions' names and source file names as text).
+`rtools iso <image> --cat <path>` prints one file of an image.
 
 24 imports are not implemented yet (the start names them): COMCTL32 `CreateToolbarEx`,
 `ImageList_Create`, `ImageList_Remove`, `ImageList_ReplaceIcon`; GDI32 `CreateBitmap`,
@@ -44,8 +46,10 @@ launcher's `launcher.cfg`).
 
 ## Open
 
-- Next: the design for stage 2 (docs/superpowers/specs), then its plan. Stage 1's design and
-  plan are there as the pattern (German, for the user).
+- Next: the user's approval of stage 2's design, then its plan (German, for the user; stage
+  1's plan is the pattern), then building it.
+- The game expects the installer's layout (`program\CRUX.EXE`, `DATA\DISK.n`); the files are
+  installed flat. The design keeps them flat and shows the game the two folders.
 - Left from stage 1's review (small, not fixed):
   - a crafted archive can make `isz::Archive::parse` allocate much before it fails (the count
     of files is checked after the entries are read);
