@@ -151,6 +151,15 @@ a string (the EXE holds its functions' names and source file names as text).
     tab at the start (GUI clicks do not reach the launcher). Still English: `win32::setup`'s
     error messages (about 60, with values in them) and progress lines Granny never shows.
     No font of its own (egui's): a free hand-lettered one would need a file and its licence.
+  - Step 4: there is no loading pause. The "stops of 3 to 8 s" are staging with the sound
+    going on (measured: `--prof` shows every thread waiting and no reading, `--audio-out`
+    sound throughout): a fade to black and 10.6 s of black before the kitchen (the user,
+    2026-12-25: intended), the letter as a still for 8.4 s. `perf`'s "longest" counts the time
+    between two pictures shown, and an unchanged picture is not shown again. The settings
+    menu's pause shows there too. The inventory's buttons: 1 Spiel laden, 2 Spiel speichern,
+    3 Optionsbildschirm (opens the game's option screen), 4 Abspann, 5 Spiel beenden (4 and
+    5 not clicked). Left for playing by hand: a scene of another CD, a thing in the
+    inventory, the look of the launcher and the drag's line with a real mouse.
   - New in `crates/launcher`: `saves.rs`, `lib.rs`. New in `crates/win32` since recomp_kit's a581186 (ask before taking over): `display.rs`,
     `gl.rs`, `window.rs`, `options.rs`, `game.rs` (`game::text`).
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken

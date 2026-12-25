@@ -38,6 +38,13 @@ endet mit einer Prüfung (Test oder Bildschirmfoto) und einem lokalen Commit.
 
 ## 4. Wartezeiten und noch nie Gesehenes
 
-- [ ] Szenenwechsel messen (`--prof`), beheben.
-- [ ] Warteschleifen außerhalb des Ziehens.
-- [ ] Szene einer anderen CD, Gegenstand im Inventar, die vier anderen Knöpfe.
+- [x] Szenenwechsel gemessen (`--prof`, Bildschirmfotos, `--audio-out`): es gibt keine
+      Ladepause. Die langen Pausen der Eröffnung sind Inszenierung mit durchlaufendem Ton:
+      10,6 s Schwarzbild nach einer Abblende (vom Nutzer bestätigt: gewollt) und 8,4 s der
+      Brief als Standbild. Kein Thread liest in dieser Zeit, alle warten.
+- [x] Warteschleifen: im normalen Spiel wartet jeder Thread in Windows-Aufrufen (kein Kern
+      voll); nichts zu tun. Offen bleibt nur die eine Sekunde beim Laden eines Spielstands.
+- [x] Inventar-Knöpfe: 1 Spiel laden, 2 Spiel speichern, 3 Optionsbildschirm (öffnet den
+      Optionsbildschirm des Spiels, gesehen), 4 Abspann, 5 Spiel beenden (Namen gesehen,
+      nicht geklickt).
+- [ ] Szene einer anderen CD, ein Gegenstand im Inventar: nur durch Spielen zu sehen.
