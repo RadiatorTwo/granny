@@ -54,7 +54,9 @@ boundaries (`data/functions.json`) and our notes by address (`data/symbols.txt`)
   with a note when they are not there).
 - Trying it out: both programs side by side, e.g. the launcher copied into `target/release`
   (`game_files/` and `launcher.cfg` appear there, outside the repository).
-- `src/hooks.rs`: game functions replaced by Rust (`call_original` runs the game's own).
+- `src/hooks.rs`: game functions replaced by Rust (`call_original` runs the game's own). Now:
+  the line of a drag follows the mouse between the game's 9 pictures a second (the pace of
+  the animations, which stays).
 - `data/symbols.txt`: what we know about the game's functions and data, by address.
 - Switches are command-line options of the EXE (`recomp::config::env` reads `--name=value`,
   or `--name` alone for 1; no environment variable is read): `--trace-api` every import call,

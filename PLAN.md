@@ -64,8 +64,9 @@ Not seen yet:
   screenshots, two poses); whether its animation runs smoothly is the user's to see.
 - 9 pictures a second everywhere (logos, menu, scenes) are the game's own pace: `--prof`
   shows every thread waiting (`WaitForSingleObject`, `WaitForMultipleObjects` 18 times in
-  2 s, `GetMessageA`), no time in our code or the game's. More pictures a second is stage 4's
-  (the game's clock, not speed). The stops of 3 to 8 s when a scene loads (sound goes on)
+  2 s, `GetMessageA`), no time in our code or the game's. It is the pace of the animations
+  and stays (the user, 2026-12-25); what follows the mouse does not wait for it, see
+  "Frame rate" under "Open". The stops of 3 to 8 s when a scene loads (sound goes on)
   were not measured: reading 600 MB files out of raw images is the suspect.
 - The kitchen played by hand: walking, the things to click, speech on a click.
 - `DATA\*.$ST` (`MENU.$ST`, `VVI2.$ST`, `VVK2.$ST`...): opened for writing (disposition 2)
@@ -83,6 +84,27 @@ a string (the EXE holds its functions' names and source file names as text).
 
 ## Open
 
+- Frame rate (stage 4, 2026-12-25; the user: the animations must not run faster, only the
+  mouse is to be smooth, above all the line of a drag). The game's clock (0x42a9f0) is 9
+  pictures a second; a picture is composed right after the one before was shown, then waits.
+  - The pointer was smooth already: the game draws it at every WM_MOUSEMOVE (0x419130) and
+    we show that at the next `GetMessageA` (scripted moves 10 ms apart in the menu: 108
+    pictures a second).
+  - The line of a drag (hold the button on a thing, the chair on the right in the save
+    "test": `click@590,400*13500` with `move@` items) was drawn once per picture, from where
+    the mouse was a picture ago, with the pointer hidden. `src/hooks.rs` now runs the game's
+    own function (0x433370) again whenever the mouse moved, on the picture that is on the
+    screen, and once more just before a picture is shown. Measured with moves 10 ms apart:
+    94 pictures a second during the drag (9 before), the line drawn ~116 times a second, the
+    game's own pictures still 9 a second (0x403540 counted with `--count`). Screenshots: one
+    line, no trace of older ones, the pointer back after the button is up. **The user's to
+    see with a real mouse.**
+  - The game's loops that wait for a picture spin (0x412be0 on 0x412ac0: 3.4 million calls a
+    second during a drag, a core busy). During a drag they now rest a millisecond a round
+    (`win32::platform::pause`, new: sleeps with the turn given away; for recomp_kit). Other
+    such waits (scripts, 585 000 calls in the second a save loads) still spin: not looked at.
+  - Not done: anything else that follows the mouse only once per picture (none known; the
+    text under the mouse, if there is one, was not looked at).
 - The inventory (2026-12-25; the user's report: a click on the picture that shows with the
   mouse in the top left corner crashed, `ImageList_Create` was missing). `Graninv.cpp` makes a
   window of its own (class "GVClass", 168x160 at 462,310) with a SysListView32 of the things
