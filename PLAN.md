@@ -160,8 +160,8 @@ a string (the EXE holds its functions' names and source file names as text).
     3 Optionsbildschirm (opens the game's option screen), 4 Abspann, 5 Spiel beenden (4 and
     5 not clicked). Left for playing by hand: a scene of another CD, a thing in the
     inventory, the look of the launcher and the drag's line with a real mouse.
-  - New in `crates/launcher`: `saves.rs`, `lib.rs`. New in `crates/win32` since recomp_kit's a581186 (ask before taking over): `display.rs`,
-    `gl.rs`, `window.rs`, `options.rs`, `game.rs` (`game::text`).
+  - recomp_kit has all of it (2026-12-25, pushed): the nine changed files of `crates/win32`
+    and `crates/launcher`, GUIDE 8f and 8g. Later framework changes: ask the user again.
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
   over whole, then the main window, the three USER32 imports and the big jump tables, with
   two entries in its LESSONS.md). `WM_SETCURSOR` before each mouse message
