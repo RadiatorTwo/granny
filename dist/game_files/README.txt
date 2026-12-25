@@ -1,14 +1,18 @@
-Put an image of your Granny CD (.iso or .bin) next to granny.exe
-(Linux: granny), or put your copy of the game (PC version) into this folder:
-the contents of the CD, an image of the CD (.iso or .bin), or your
-installed game folder.
+The game is set up in this folder.
 
-At its next start granny finds the game, checks that it is a version
-this port knows, and sets it up here:
+Start granny-launcher (Windows: granny-launcher.exe) and choose the image
+of CD 1 of your game on its Game tab (.iso, or .cue with its .bin): the
+German edition "Granny" or the English one "Dementia". The other four CDs
+are found by their labels when their images lie in the same folder or in
+folders beside it; each can also be chosen by hand.
 
-  Granny\       the game's EXE and data (and your settings and saved games)
-  Video\        the videos, if the game has any on its CD
+The launcher then installs the game here:
 
-From a CD image these are taken out; the image stays where it is.
-Nothing in this folder is ever deleted: remove the image or other
-copies yourself once the game runs.
+  Granny\       the game's program and small files, your settings and
+                saved games
+
+The scenes are not copied: they are read out of the five images while you
+play, so the images have to stay where they are. Nothing in this folder is
+ever deleted. When you change to the other edition, the files of the one
+installed before are moved into Granny\aside-<name> and come back when you
+change again.

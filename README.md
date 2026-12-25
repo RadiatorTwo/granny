@@ -8,10 +8,18 @@ Built with [recomp_kit](https://github.com/RadiatorTwo/recomp_kit).
 
 ## Playing
 
-You need the PC version of the game. Download the release, unpack it, and put your CD image
-(.iso or .bin) next to `granny.exe` or copy the CD into `game_files` (see
-`game_files/README.txt`). Start `granny-launcher.exe`
-(settings, backups, Play) or `granny.exe`.
+You need the game's five CDs as images (.iso, or .cue with its .bin): the German edition
+"Granny" (1.10G) or the English one "Dementia" (1.11E). Download the release, unpack it and
+start `granny-launcher.exe`. On its Game tab choose the image of CD 1; the other four are
+found by their labels when they lie in the same folder or in folders beside it (each can
+also be chosen by hand). Then Play.
+
+Only the game's program and a few small files are installed, into `game_files`. The scenes
+are read out of the images while you play, so the images have to stay where they are. One
+edition is installed at a time: choose the other edition's CD 1 and the launcher changes
+over, keeping each edition's saved games.
+
+F10 in the game opens the port's settings.
 
 ## Building
 
