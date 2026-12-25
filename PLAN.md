@@ -81,11 +81,9 @@ a string (the EXE holds its functions' names and source file names as text).
 
 - Next: stage 3 (sound and speech): its design first (German, for the user's approval), then
   its plan. Before it, the list "Not seen yet" above.
-- recomp_kit has everything of the framework up to stage 2 (2026-12-25, taken over whole: the
-  kit stood at the commit this copy was made from; its docs and template name the new parts).
-  Not in the kit yet (ask the user): the main window is not a disabled one
-  (`user32::becomes_main`), `GetDoubleClickTime`, `CloseWindow`, `RedrawWindow`, jump tables
-  of more than 512 entries (`discover::MAX_TABLE`).
+- recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
+  over whole, then the main window, the three USER32 imports and the big jump tables, with
+  two entries in its LESSONS.md). Later framework changes: again into the kit (ask the user).
 - A `throw` passes exception handlers that are not C++'s (`__try`/`__except` of the C
   runtime) without running them (a warning names the first). `__CxxFrameHandler` itself, the
   game's own copy, is never called.
