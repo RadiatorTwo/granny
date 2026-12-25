@@ -476,10 +476,11 @@ impl App {
                     {
                         chosen = Some((k, p));
                     }
+                    // (no tick: a look's font need not have one)
                     if image.is_empty() {
-                        ui.label("\u{2013}  not found");
+                        ui.weak("not found");
                     } else {
-                        ui.label(format!("\u{2713}  {image}"));
+                        ui.label(image);
                     }
                     ui.end_row();
                 }

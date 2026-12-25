@@ -545,6 +545,12 @@ fn install(root: &Path) -> Result<bool, String> {
         from_image(&image, root)?;
         return Ok(true);
     }
+    // a game with several CDs: the first one's image, as the launcher keeps it
+    let saved = home().and_then(|h| saved_discs(&h).into_iter().next().flatten());
+    if let Some(image) = saved {
+        from_image(&data_track(&image), root)?;
+        return Ok(true);
+    }
     if let Some(drive) = found_disc() {
         from_folder(&drive, root)?;
         return Ok(true);

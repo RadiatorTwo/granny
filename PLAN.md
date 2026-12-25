@@ -5,14 +5,47 @@ Framework in `crates/`: copied from recomp_kit c426817 2026-12-24.
 
 ## Stages (each with its own design in docs/superpowers/specs)
 
-1. The project, the launcher, installing from the image of CD 1 (this stage).
+1. The project, the launcher, installing from the image of CD 1. **Done** (2026-12-25).
 2. The game starts up to its first picture: missing Windows functions, DirectDraw in 2D, the
    game's files read from the five images without a visible change of CDs.
 3. Sound and speech.
 4. Better than the original: sharp scaling to today's resolutions, frame rate, window and
    full screen, saved games, the launcher in German and in the game's look.
 
+## Stage 2 starts here
+
+`granny.exe --trace-api` (2026-12-25): the game is installed from the image of CD 1, 4988
+functions compiled in 1.6 s, the EXE runs its C start-up and then ends on its own:
+
+```text
+api GetStartupInfoA from 0x48bd5b
+api GetModuleHandleA from 0x48bd7c
+api CreateMutexA from 0x48407f
+api GetLastError from 0x484093
+... (critical sections: the C library closing down)
+api ExitProcess from 0x48b9ee
+ExitProcess(0)
+```
+
+Most likely its "am I running already?" check: `CreateMutexA`, then `GetLastError` must not
+be ERROR_ALREADY_EXISTS (183). Look at what `GetLastError` answers after `CreateMutexA` here
+(a value left from an earlier call?) and at the code after 0x484093. Not looked into in stage 1.
+
+24 imports are not implemented yet (the start names them): COMCTL32 `CreateToolbarEx`,
+`ImageList_Create`, `ImageList_Remove`, `ImageList_ReplaceIcon`; GDI32 `CreateBitmap`,
+`CreateBitmapIndirect`, `CreateRectRgnIndirect`, `SelectClipRgn`, `SetSystemPaletteUse`;
+KERNEL32 `FatalAppExitA`, `GetNumberOfConsoleInputEvents`, `GetThreadTimes`,
+`PeekConsoleInputA`; USER32 `CloseWindow`, `CreateIconIndirect`, `DestroyIcon`,
+`GetDoubleClickTime`, `GetWindowPlacement`, `RedrawWindow`, `SetWindowPlacement`; comdlg32
+`CommDlgExtendedError`, `FindTextA`, `GetSaveFileNameA`, `ReplaceTextA`.
+
+The five images' paths for the game's file layer: `win32::setup::saved_discs(dir)` (the
+launcher's `launcher.cfg`).
+
 ## Open
+
+- The launcher's page for the CDs was checked by screenshot only (the five images found from
+  CD 1 and shown); Play and a wrong image chosen by hand were not clicked through.
 
 - The game's registry key (`Identity::registry_key` is a guess: the EXE holds no key's name as
   plain text; `--trace-api` will show what it opens).
@@ -22,10 +55,10 @@ Framework in `crates/`: copied from recomp_kit c426817 2026-12-24.
 
 ## 1. Start
 
-- [ ] EXE's SHA-256 in `VERSIONS`, `Identity` filled in (title, exe, folder, registry key)
-- [ ] functions found (`rtools missing <exe>` runs; or a Ghidra export in data/functions.json)
-- [ ] every instruction supported (`rtools missing` lists none; new ones go into recomp with a test)
-- [ ] imports listed (`rtools imports <exe>`); the missing ones noted at start
+- [x] EXE's SHA-256 in `VERSIONS`, `Identity` filled in (title, exe, folder; the registry key is a guess, see Open)
+- [x] functions found (`rtools missing <exe>` runs: 4988, without a list)
+- [x] every instruction supported (`rtools missing` lists none)
+- [x] imports listed (`rtools imports <exe>`: 215); the 24 missing ones above
 
 ## 2. Window and menu
 
@@ -42,7 +75,8 @@ Framework in `crates/`: copied from recomp_kit c426817 2026-12-24.
 
 ## 4. Port
 
-- [ ] setup from the CD or a CD image (`required`, `video_marker`)
+- [x] setup from the image of CD 1 (`z_archive`: the nine files of `GERMAN/DATA.Z`); the
+      five images found by their labels (`discs`), kept by the launcher
 - [ ] high resolution, widescreen, settings
 - [ ] launcher in the game's look (`launcher/src/look.rs`)
 - [ ] gamepad

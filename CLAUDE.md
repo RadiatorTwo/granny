@@ -43,6 +43,17 @@ boundaries (`data/functions.json`) and our notes by address (`data/symbols.txt`)
 - `launcher/`: the launcher (recomp_kit's `crates/launcher`, a workspace of its own:
   `cargo build --release --manifest-path launcher/Cargo.toml`); `launcher/src/look.rs` its
   look, in the style of the game's menus (GUIDE 8g).
+- Added to the copied framework for this game (general, for recomp_kit later):
+  `crates/win32/src/isz.rs` (InstallShield 3 archives and PKWARE DCL "implode";
+  `rtools isz`), `Identity::z_archive` (`setup::from_z`: the game installed from such an
+  archive, flat into the game folder), `Identity::discs` with `Iso::label`,
+  `setup::{image_label, find_discs, saved_discs}` (a game's several CDs found by their
+  labels), and the launcher's list of the CDs (`saves::Settings::discs`, lines `disc1=`...
+  in `launcher.cfg`; `granny` alone installs from the saved image of CD 1).
+- `tests/install.rs`: setup checked with the real images in `game_images/` (each test passes
+  with a note when they are not there).
+- Trying it out: both programs side by side, e.g. the launcher copied into `target/release`
+  (`game_files/` and `launcher.cfg` appear there, outside the repository).
 - `src/hooks.rs`: game functions replaced by Rust (`call_original` runs the game's own).
 - `data/symbols.txt`: what we know about the game's functions and data, by address.
 - Switches are command-line options of the EXE (`recomp::config::env` reads `--name=value`,
