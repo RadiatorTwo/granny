@@ -239,7 +239,8 @@ a string (the EXE holds its functions' names and source file names as text).
 - [x] sharp scaling to any window, settings (F10); no widescreen (fixed 640x480 pictures)
 - [x] launcher in German and in the game's look (`launcher/src/look.rs`; the user's to judge)
 - gamepad: dropped (a mouse adventure; the user, 2026-12-25)
-- [ ] release (tag `v*`)
+- [x] release (tag `v*`): v0.1.0 on 2026-12-25, built by `build.yml` (Windows and Linux; the
+      Linux build is unplayed)
 
 ## Learned
 
