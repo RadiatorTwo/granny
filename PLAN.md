@@ -138,7 +138,13 @@ a string (the EXE holds its functions' names and source file names as text).
     1280x960 (Sharp and Whole the same pixels). No VSync row: `frame_limit::vsync` only acts
     through `pace`, which this game (9 pictures a second) does not call. Whether the game
     uses F10 itself was not looked up (it never sees the key now).
-  - New in `crates/win32` since recomp_kit's a581186 (ask before taking over): `display.rs`,
+  - Step 2 done but for RESCUE.SAV: `Identity::game_files` takes `*.SAV` and `*.$ST`
+    (`setup::matching`), so the launcher's backup holds the saves. Scripted: the inventory's
+    second button (`click@497,335`) saves, `text@Oma`, `Enter`; again: "Diesen Spielstand
+    gibt es schon. Ersetzen?", `Enter` is Ja; the first button (`click@476,335`) loads. The
+    inventory closes after either. When the game writes `RESCUE.SAV` was not seen. (The note
+    above that the first button saves is wrong: it loads.)
+  - New in `crates/launcher`: `saves.rs`. New in `crates/win32` since recomp_kit's a581186 (ask before taking over): `display.rs`,
     `gl.rs`, `window.rs`, `options.rs`, `game.rs` (`game::text`).
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
   over whole, then the main window, the three USER32 imports and the big jump tables, with
@@ -185,7 +191,7 @@ a string (the EXE holds its functions' names and source file names as text).
 - [x] the first scene starts (the opening plays by itself up to the kitchen)
 - [ ] the first scene played by hand
 - [x] sound, music, speech (heard by the user in the opening)
-- [ ] saving and loading
+- [x] saving and loading (scripted: a name of one's own, replacing, loading)
 - [ ] the whole game played through
 
 ## 4. Port

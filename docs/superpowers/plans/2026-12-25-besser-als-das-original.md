@@ -17,10 +17,13 @@ endet mit einer Prüfung (Test oder Bildschirmfoto) und einem lokalen Commit.
 
 ## 2. Spielstände
 
-- [ ] `Identity::game_files` mit Mustern (`*.SAV`, `*.$ST`), Sicherung und Wiederherstellung
-      des Launchers nehmen sie mit (Test).
-- [ ] Geskriptet durchgespielt: Speichern unter eigenem Namen, Ersetzen, Laden;
-      `RESCUE.SAV`.
+- [x] `Identity::game_files` mit Mustern (`*.SAV`, `*.$ST`; `setup::matching`), Sicherung
+      und Wiederherstellung des Launchers nehmen sie mit (Test
+      `saves_under_any_name_are_backed_up_and_restored`).
+- [x] Geskriptet durchgespielt: Speichern unter eigenem Namen ("Oma"), Ersetzen mit
+      Rückfrage, Laden. Der erste Knopf des Inventars ist "Spiel laden", der zweite
+      "Spiel speichern".
+- [ ] `RESCUE.SAV`: wann das Spiel ihn schreibt, ist nicht gesehen.
 
 ## 3. Launcher
 

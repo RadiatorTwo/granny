@@ -43,7 +43,8 @@ static ID: Identity = Identity {
     // files and folders next to the EXE without which the game cannot start
     required: &[],
     // other files kept in the game folder (saves, the game's own settings)
-    game_files: &[],
+    // saves under the names the player gives them (RESCUE.SAV too), and each scene's state
+    game_files: &["*.SAV", "*.$ST"],
     // a file in the CD's video folder, if the game has videos there
     video_marker: None,
     // the game is on its CD only inside InstallShield cabinets (data1.cab): the file groups
