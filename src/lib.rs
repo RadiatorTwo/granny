@@ -6,6 +6,7 @@ pub mod ini;
 
 use recomp::smc::SmcSpec;
 use recomp::ver::Version;
+use win32::platform::options::{self, Page};
 use win32::platform::vfs::{Mount, Target};
 use win32::game::Palette;
 use win32::{Game, Identity};
@@ -110,8 +111,38 @@ impl Game for MyGame {
             "This file already exists. Replace it?" => {
                 "Diesen Spielstand gibt es schon. Ersetzen?"
             }
+            // the settings menu (F10) and the launcher's tabs
+            "Display" => "Anzeige",
+            "Fullscreen" => "Vollbild",
+            "Borderless over the whole display (Alt+Enter too)" => {
+                "Randlos über den ganzen Bildschirm (auch Alt+Enter)"
+            }
+            "Resolution" => "Fenstergröße",
+            "The window's size and what is drawn at; Auto: the window's" => {
+                "Die Größe des Fensters; Auto: wie es gerade ist"
+            }
+            "Scaling" => "Skalierung",
+            "Sharp: hard pixels at any size. Whole: whole factors only. Smooth: blurred" => {
+                "Scharf: harte Pixel in jeder Größe. Pixelgenau: nur ganze Vielfache. Weich: geglättet"
+            }
+            "Sharp" => "Scharf",
+            "Whole" => "Pixelgenau",
+            "Smooth" => "Weich",
+            "Off" => "Aus",
+            "On" => "An",
+            "Close" => "Schließen",
+            "Arrows: choose and change   PgUp/PgDn: page" => "Pfeile: wählen und ändern",
+            "or Esc: close" => "oder Esc: schließen",
             other => other,
         }
+    }
+
+    fn options(&self) -> Vec<Page> {
+        // a picture of 640x480 in 256 colours: what there is to choose is the window
+        vec![Page {
+            title: "Display",
+            rows: vec![options::fullscreen(), options::window_size(), options::scaling()],
+        }]
     }
 
     fn palette(&self) -> Palette {

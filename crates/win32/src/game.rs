@@ -449,6 +449,12 @@ pub fn game() -> &'static dyn Game {
     *GAME.get().expect("no game set (win32::run)")
 }
 
+/// A word of the kit's own in the game's language (`Game::text`); as it is while no game is
+/// set (tests).
+pub fn text(english: &'static str) -> &'static str {
+    GAME.get().map_or(english, |g| g.text(english))
+}
+
 /// The game's identity.
 pub fn id() -> &'static Identity {
     game().identity()

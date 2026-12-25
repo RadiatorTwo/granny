@@ -126,8 +126,20 @@ a string (the EXE holds its functions' names and source file names as text).
   WM_CHAR, a scripted `Escape` is the key alone): six of them from 3 s on, two seconds
   apart, bring the menu after 15 s instead of 72; seven more after "Neues Spiel" (16 s)
   bring the kitchen by 44 s. The inventory: `move@3,3`, then `click@50,35`.
-- Next: stage 4 (better than the original): its design first (German, for the user's
-  approval), then its plan. The list "Not seen yet" above goes with it.
+- Stage 4 (better than the original): design
+  `docs/superpowers/specs/2026-12-25-besser-als-das-original-design.md` (approved by the
+  user 2026-12-25: quality before speed, no gamepad), plan
+  `docs/superpowers/plans/2026-12-25-besser-als-das-original.md` (tick off there). The list
+  "Not seen yet" above is its point 6.
+  - Step 1 done: scaling (`display::Scaling`: Sharp by default, Whole, Smooth; the blit
+    shader's `sharp`, `window::fit`) and the settings menu on F10 (page "Anzeige":
+    fullscreen, window size, scaling), its words through `Game::text` (`options::word`), the
+    overlay's pixel letters enlarged as the frame. Seen at 1920x1080 (three values) and
+    1280x960 (Sharp and Whole the same pixels). No VSync row: `frame_limit::vsync` only acts
+    through `pace`, which this game (9 pictures a second) does not call. Whether the game
+    uses F10 itself was not looked up (it never sees the key now).
+  - New in `crates/win32` since recomp_kit's a581186 (ask before taking over): `display.rs`,
+    `gl.rs`, `window.rs`, `options.rs`, `game.rs` (`game::text`).
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
   over whole, then the main window, the three USER32 imports and the big jump tables, with
   two entries in its LESSONS.md). `WM_SETCURSOR` before each mouse message
@@ -180,9 +192,9 @@ a string (the EXE holds its functions' names and source file names as text).
 
 - [x] setup from the image of CD 1 (`z_archive`: the nine files of `GERMAN/DATA.Z`); the
       five images found by their labels (`discs`), kept by the launcher
-- [ ] high resolution, widescreen, settings
+- [x] sharp scaling to any window, settings (F10); no widescreen (fixed 640x480 pictures)
 - [ ] launcher in the game's look (`launcher/src/look.rs`)
-- [ ] gamepad
+- gamepad: dropped (a mouse adventure; the user, 2026-12-25)
 - [ ] release (tag `v*`)
 
 ## Learned
