@@ -7,6 +7,7 @@ pub mod ini;
 use recomp::smc::SmcSpec;
 use recomp::ver::Version;
 use win32::platform::vfs::{Mount, Target};
+use win32::game::Palette;
 use win32::{Game, Identity};
 
 /// The versions of the game's EXE this port knows; the first is the reference version: every
@@ -91,6 +92,47 @@ impl Game for MyGame {
 
     fn hooks(&self) -> Vec<(u32, recomp::rt::Hook)> {
         hooks::all()
+    }
+
+    fn text(&self, english: &'static str) -> &'static str {
+        // the game is German: so are the words of our own dialogs
+        match english {
+            "Yes" => "Ja",
+            "No" => "Nein",
+            "Cancel" => "Abbrechen",
+            "Abort" => "Abbrechen",
+            "Retry" => "Wiederholen",
+            "Ignore" => "Ignorieren",
+            "Open" => "Laden",
+            "Save" => "Speichern",
+            "Save As" => "Spiel speichern",
+            "File name:" => "Name:",
+            "This file already exists. Replace it?" => {
+                "Diesen Spielstand gibt es schon. Ersetzen?"
+            }
+            other => other,
+        }
+    }
+
+    fn palette(&self) -> Palette {
+        // the game's menu: slate violet with grey-violet letters, the flowers' orange hearts
+        Palette {
+            dim: 0x8000_0000,
+            panel: 0xf02a_2848,
+            caption: 0xff4a_4674,
+            edge: 0xff6c_688e,
+            edge_hi: 0xffa9_a5c8,
+            face: 0xff3a_3760,
+            face_hot: 0xff55_5180,
+            face_down: 0xff6c_688e,
+            well: 0xff1a_1930,
+            text: 0xffe6_e3f4,
+            text_off: 0xff8a_87a8,
+            mark: 0xffe8_9a3c,
+            select: 0xff5e_5a8c,
+            focus: 0xffe8_9a3c,
+            shadow: 0xff10_0f20,
+        }
     }
 
     fn mounts(&self) -> Vec<Mount> {

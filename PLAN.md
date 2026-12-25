@@ -76,13 +76,33 @@ Reading the game's code: `rtools dis <exe> all` into a file, then search it for 
 a string (the EXE holds its functions' names and source file names as text).
 `rtools iso <image> --cat <path>` prints one file of an image.
 
-12 imports are not implemented yet (the start names them): COMCTL32 `CreateToolbarEx`,
+10 imports are not implemented yet (the start names them): COMCTL32 `CreateToolbarEx`,
 `ImageList_Create`, `ImageList_Remove`, `ImageList_ReplaceIcon`; KERNEL32 `FatalAppExitA`,
 `GetNumberOfConsoleInputEvents`, `GetThreadTimes`, `PeekConsoleInputA`; comdlg32
-`CommDlgExtendedError`, `FindTextA`, `GetSaveFileNameA`, `ReplaceTextA`.
+`FindTextA`, `ReplaceTextA`.
 
 ## Open
 
+- The inventory (2026-12-25; the user's report: a click on the picture that shows with the
+  mouse in the top left corner crashed, `ImageList_Create` was missing). `Graninv.cpp` makes a
+  window of its own (class "GVClass", 168x160 at 462,310) with a SysListView32 of the things
+  carried and a toolbar of five buttons, the first "Spiel speichern": that is where saving
+  is. `win32::platform::comctl` (new, general) keeps image lists, the list and the toolbar and
+  draws the window as a panel over the picture (`window::set_panel`, under the overlays);
+  clicks go to the game as NM_CLICK / NM_RCLICK / WM_COMMAND, a button's name is asked with
+  TTN_NEEDTEXT. Seen in a scripted run: the panel with its five buttons, the name "Spiel
+  speichern" under the mouse, the save dialog from the first button, the close box, the
+  list's two notifications arriving. **Not seen: a thing in the list** (the inventory is
+  empty at the start and the script's clicks in the kitchen picked nothing up): pictures,
+  names, taking (left click) and looking (right click) are the user's to try. The caption
+  is empty (the game's text "INVNAME" is). The other four buttons are untried. Saving a
+  game with a typed name and loading it again: untried.
+- Not in the kit yet (ask the user): `comctl.rs` with its hooks in `user32.rs`, the panel in
+  `window.rs`, the German letters of `dialog/font.rs`.
+- Scripted runs skip the logos and the intro with `char@1b` (the game reads Escape as
+  WM_CHAR, a scripted `Escape` is the key alone): six of them from 3 s on, two seconds
+  apart, bring the menu after 15 s instead of 72; seven more after "Neues Spiel" (16 s)
+  bring the kitchen by 44 s. The inventory: `move@3,3`, then `click@50,35`.
 - Next: stage 4 (better than the original): its design first (German, for the user's
   approval), then its plan. The list "Not seen yet" above goes with it.
 - recomp_kit has everything of the framework up to here (2026-12-25: stages 1 and 2 taken
@@ -145,6 +165,20 @@ a string (the EXE holds its functions' names and source file names as text).
 ## Learned
 
 (what was found out and why, dead ends included)
+
+- Loading and saving are Windows' own file dialogs (the user's find: "the dialogs do not
+  open"): script commands of the game (0x46825a save, 0x4682b3 load) call 0x428e30 and
+  0x428c80, which fill an OPENFILENAME (filter `*.sav`, folder `...\DATA`, extension `sav`, a
+  hook 0x4289f0 that only centres the window) for `GetSaveFileNameA` / `GetOpenFileNameA`. The
+  kit answered the second with "cancelled" and had no first. Now `win32::platform::dialog::file`:
+  a dialog of ours (the saves, a name, two buttons), its words by `Game::text` (German here),
+  its colours by `Game::palette` (the menu's violet).
+- The game calls them from the thread its scenes run in, not the window's (which goes on
+  taking messages): a dialog opened there was neither drawn (`window::set_overlay` did
+  nothing off the window's thread) nor given any input (the game took it). Now the overlay is
+  handed over at the next pump, and while such a dialog is open the window thread passes keys
+  and the mouse on to it (`user32::dialog_off_thread`). The system's pointer shows while a
+  dialog is open: the game, which draws its own, stands still.
 
 - The game uses C++ exceptions where nothing is wrong: loading the scene MENU throws its
   error class {code 1, "MENU", 8} (0x40bb20), a `catch (...)` logs the function's name and

@@ -25,3 +25,15 @@
 0x4871b0 wr_make_icon    a pointer from the game's picture (CreateIconIndirect)
 0x487250 sma2icon
 0x489090 _CxxThrowException  RaiseException(0xe06d7363); (0, 0) throws the handled one again
+
+# Graninv.cpp: the inventory, a window of its own (class "GVClass")
+0x431980 inventory window procedure (WM_CREATE: list view and toolbar; WM_NOTIFY: NM_CLICK use, NM_RCLICK look or put back, TTN_NEEDTEXT a button's name; WM_COMMAND: a toolbar button)
+0x431490 inventory refresh (force): the list filled from the things carried (0x70E448, count 0x70E5D8)
+0x430f00 inventory toolbar: its buttons from the table at 0x6BE0A0 (count 0x6D1DB4)
+0x432530 inventory window created (run on the window's thread by message 0x2A to the main window)
+0x432860 inventory opened or shown again
+0x432750 inventory closed
+# videos
+0x458900 play a video (name, skippable, ...)
+0x45cf30 video skip asked (allowed): a mouse click, or the key Escape (read as WM_CHAR, 0x7D6A74)
+
