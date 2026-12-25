@@ -2,9 +2,11 @@
 //! plain Windows. The program (main.rs) runs it; the launcher (launcher/) shows its settings.
 
 pub mod hooks;
+pub mod ini;
 
 use recomp::smc::SmcSpec;
 use recomp::ver::Version;
+use win32::platform::vfs::{Mount, Target};
 use win32::{Game, Identity};
 
 /// The versions of the game's EXE this port knows; the first is the reference version: every
@@ -21,9 +23,11 @@ static ID: Identity = Identity {
     version: env!("CARGO_PKG_VERSION"),
     exe: "CRUX.EXE",
     versions: &VERSIONS,
-    // where the original installer put the game (GetModuleFileName answers with it):
-    // SETUP.INS names "Program Files" and "Granny"
-    install_dir: r"C:\Program Files\Granny",
+    // where the original installer put the EXE (GetModuleFileName answers with it): SETUP.INS
+    // names "Program Files" and "Granny", the archive the folders "program" and "data". The
+    // game takes its second folder from the first (`get_working_dirs`: the last part replaced
+    // by DATA); it is a mount point (`mounts`), our game folder holds the files of both
+    install_dir: r"C:\Program Files\Granny\program",
     // the game folder's name in game_files (and on the CD, if the CD has one)
     folder: "Granny",
     cd_folder: None,
@@ -89,8 +93,49 @@ impl Game for MyGame {
         hooks::all()
     }
 
+    fn mounts(&self) -> Vec<Mount> {
+        // DISK.1 to DISK.5, the scenes on each CD: installed into the game folder
+        let mut v = vec![Mount {
+            guest: r"C:\Program Files\Granny\DATA".into(),
+            to: Target::GameDir,
+        }];
+        // the scenes themselves stay in the CD images (`ini`)
+        for n in 0..ini::DISCS {
+            for (ext, file) in [("RES", "GERMAN/ADVENT.RES"), ("IDX", "GERMAN/ADVENT.IDX")] {
+                v.push(Mount {
+                    guest: format!("{}\\ADVENT.cd{}.{ext}", ini::RES_DIR, n + 1),
+                    to: Target::Disc(n, file),
+                });
+            }
+        }
+        // files the game looks for in its data path (the folder it is started in: the program
+        // folder) and the installer leaves on the CDs; they are the same on all five
+        for (file, on_cd) in [
+            ("ADVENT.000", "GERMAN/ADVENT.000"),
+            ("ADVENT.RTS", "GERMAN/ADVENT.RTS"),
+            ("SENTENCE.BIN", "GERMAN/SENTENCE.BIN"),
+        ] {
+            v.push(Mount {
+                guest: format!("{}\\{file}", ID.install_dir),
+                to: Target::Disc(0, on_cd),
+            });
+        }
+        v
+    }
+
     fn on_start(&self) {
         recomp::image::set_symbols(include_str!("../data/symbols.txt"));
+        let from_cd = || {
+            use std::io::Read;
+            let mut data = Vec::new();
+            win32::platform::vfs::open(0, "GERMAN/ADVENT.INI")?
+                .read_to_end(&mut data)
+                .ok()?;
+            Some(data)
+        };
+        if let Err(e) = ini::prepare(win32::platform::game_dir(), from_cd) {
+            eprintln!("{e}");
+        }
     }
 }
 

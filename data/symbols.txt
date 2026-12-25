@@ -1,3 +1,27 @@
 # What is known about the game, by address of the reference version (hex): name and a short
 # description; "?" marks a guess. Only addresses, names and descriptions: nothing of the EXE.
 # 0x401000 entry_example  the program's entry
+0x401019 err_make        builds the error object {code, text, number} that is thrown
+0x401384 err_log_rethrow in a catch (...): logs the function's name (edx), then throw;
+0x4013a2 err_where       records source file and line of an error
+0x40af90 anim_load?       Advanim.cpp: loads a scene's animation in a try; its catch (0x40b022) takes code 1
+0x40bb20 anim_part?       throws {1, scene name, 8} when a scene has no such part
+0x41a2f0 curs_set_win_cursor  SetCursor with the game's pointer
+0x41d8f0 ddi_wait_retrace     GetWindowPlacement, then WaitForVerticalBlank unless minimized
+0x41d9c0 ddi_clear
+0x45ec10 bunch_open      opens ADVENT.cd<n>.IDX/.RES of ResPath<n> (MultiRes) or the CD's
+0x45f200 bunch_init      reads [Dev] MultiRes (flag at 0x7a6780)
+0x45f470 bunch_reading_thread
+0x45fd10 bunch_id_disk   FindFirstFile <data>DISK.*
+0x45fef0 bunch_init_disk reads <DATA>DISK.<n>: the scenes on CD n
+0x460bd0 bunch_replace_disk  the change-CD screen (CNGCD); waits for the CD's files
+0x4821f0 cd_find         looks for a CD drive with <LANG>.ID ([Path] SubDir)
+0x4824a0 get_preinf      the command line: -h -H<path> -m -i -n -p -q -s -v -w -x
+0x482980 get_working_dirs program folder, list folder (DATA), data path
+0x482e30 replace_path    a path with its last part replaced
+0x483eb0 ini_read?        reads ADVENT.INI; throws without [Status] Inifile
+0x484093 mutex_check?     CRUX_MUTEX: ends the game unless GetLastError is 0 after CreateMutexA
+0x484327 palette_check?   the screen must have a palette of 256 (GetDeviceCaps SIZEPALETTE)
+0x4871b0 wr_make_icon    a pointer from the game's picture (CreateIconIndirect)
+0x487250 sma2icon
+0x489090 _CxxThrowException  RaiseException(0xe06d7363); (0, 0) throws the handled one again

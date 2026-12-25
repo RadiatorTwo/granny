@@ -187,6 +187,12 @@ pub trait Game: Sync {
         None
     }
 
+    /// Paths of the game that are not plain files of the game folder (`platform::vfs`): other
+    /// folders of the installed game, and files read straight from the CD images.
+    fn mounts(&self) -> Vec<crate::platform::vfs::Mount> {
+        Vec::new()
+    }
+
     /// Once guest memory holds the EXE, before its first instruction (patch tables, defaults).
     fn on_start(&self) {}
 

@@ -84,7 +84,15 @@ boundaries (`data/functions.json`) and our notes by address (`data/symbols.txt`)
 - File names in the EXE: `%sADVENT.CD%d.RES`, `%s%s.cd%d.IDX`, `%s%s.RES`, `ResPath%d`,
   `%sDISK.%d`, `%sBUNCH.INI`, `%sRESCUE.SAV`, `*.sav`, `SENTENCE.BIN`; "CD changed in open
   file", `CNGCD1%d`, `changecd`. It asks `GetLogicalDrives` and `GetDriveTypeA` for its CD.
-  How it finds a CD and asks for another one is not looked at yet (stage 2).
+- No CD is ever asked for: `ADVENT.INI` (written at each start, `src/ini.rs`) switches on the
+  game's hard-disk mode (`[Dev] MultiRes=1`, `ResPath<n>`), and `Granny::mounts` shows it the
+  installer's folders: `program` and `DATA` are the flat game folder, `RES\ADVENT.cd<n>.RES`
+  and `.IDX` are read out of the image of CD n (`win32::platform::vfs`, `iso::IsoFile`).
+- The game throws and catches C++ exceptions in normal flow: `win32::platform::cxx_eh` reads
+  Visual C++'s tables and runs the catch block, `recomp::rt::rt_catch` goes on in the
+  catching function (PLAN.md, "Learned").
+- 640x480 at 8 bits; the colours are set with GDI palettes (`RealizePalette`), the pictures
+  drawn through DirectDraw surfaces.
 
 ## Next steps
 

@@ -259,3 +259,50 @@ fn a_saved_image_must_be_that_cd() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `path` of the image of CD `n` whole, and opened as a file.
+fn in_image(cue: &Path, path: &str) -> (Vec<u8>, win32::iso::IsoFile) {
+    let mut iso = win32::iso::Iso::open(&bin(cue)).expect("the image");
+    let mut e = iso.root();
+    for part in path.split('/') {
+        e = iso.get(&e, part).unwrap_or_else(|| panic!("{part} of {path}"));
+    }
+    let mut whole = Vec::new();
+    iso.read(&e, &mut whole).unwrap();
+    (whole, iso.open_file(&e).unwrap())
+}
+
+/// The game reads its scenes out of the images: a file of an image read at any place is the
+/// file (raw sectors of 2352 bytes, mode 2 on four of the CDs).
+#[test]
+fn a_file_of_an_image_is_read_in_pieces() {
+    use std::io::{Read, Seek, SeekFrom};
+    for n in [1, 2] {
+        let Some(cue) = cd(n) else { return };
+        let (whole, mut f) = in_image(&cue, "GERMAN/ADVENT.IDX");
+        assert!(whole.len() > 4096, "CD {n}");
+        assert_eq!(f.len(), whole.len() as u64);
+        // across sector borders, at the end, and back
+        for (at, len) in [(0, 100), (2000, 100), (2047, 2), (4090, 3000), (whole.len() - 10, 10), (5, 1)] {
+            let mut got = vec![0; len];
+            f.seek(SeekFrom::Start(at as u64)).unwrap();
+            f.read_exact(&mut got).unwrap();
+            assert_eq!(got, whole[at..at + len], "CD {n} at {at}");
+        }
+        // past the end: nothing
+        f.seek(SeekFrom::End(0)).unwrap();
+        assert_eq!(f.read(&mut [0; 16]).unwrap(), 0);
+    }
+}
+
+/// What the game looks for beside its program is taken from CD 1 (`Granny::mounts`): the
+/// other CDs hold the same files, only the scenes (`ADVENT.IDX`, `ADVENT.RES`) are each CD's.
+#[test]
+fn the_cds_share_everything_but_their_scenes() {
+    let (Some(one), Some(two)) = (cd(1), cd(2)) else { return };
+    for name in ["ADVENT.000", "ADVENT.RTS", "SENTENCE.BIN", "ADVENT.INI"] {
+        let path = format!("GERMAN/{name}");
+        assert!(in_image(&one, &path).0 == in_image(&two, &path).0, "{name}");
+    }
+    assert!(in_image(&one, "GERMAN/ADVENT.IDX").0 != in_image(&two, "GERMAN/ADVENT.IDX").0);
+}

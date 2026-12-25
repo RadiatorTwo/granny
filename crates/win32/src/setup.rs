@@ -151,7 +151,7 @@ pub fn install_image(image: &Path, root: &Path) -> Result<PathBuf, String> {
 
 /// The image file that holds the file system: a .cue sheet's first file (its data track),
 /// else the image itself.
-fn data_track(image: &Path) -> PathBuf {
+pub(crate) fn data_track(image: &Path) -> PathBuf {
     if !image
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("cue"))
@@ -308,6 +308,11 @@ pub fn saved_discs(dir: &Path) -> Vec<Option<PathBuf>> {
         }
     }
     out
+}
+
+/// The images the launcher saved next to our program (`saved_discs`).
+pub fn saved_images() -> Vec<Option<PathBuf>> {
+    home().map(|h| saved_discs(&h)).unwrap_or_default()
 }
 
 /// The CD's music into `root`'s Music folder once (`crate::music`): from the image the player
