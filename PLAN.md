@@ -178,3 +178,8 @@ a string (the EXE holds its functions' names and source file names as text).
   which hides Windows' pointer (`ShowCursor(0)`) and switches its own on. Windows sends
   `WM_SETCURSOR` before every mouse message; we sent none, so there was no pointer at all
   in the game (the user's find). Now sent when a mouse message is taken from the queue.
+- With the focus the game's pointer stood still (the user's find): a pointer the game hides
+  is caught by the window while it has the focus, and winit holds a caught hidden pointer in
+  the window's centre on Windows. Granny draws its own pointer everywhere, so `on_start`
+  says `window::cursor_drawn(true)`: hidden, never caught. A scripted run (`--input`) never
+  catches the pointer and so never showed this.

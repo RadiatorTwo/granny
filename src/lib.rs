@@ -125,6 +125,9 @@ impl Game for MyGame {
 
     fn on_start(&self) {
         recomp::image::set_symbols(include_str!("../data/symbols.txt"));
+        // the game hides Windows' pointer and draws its own where the mouse is, everywhere:
+        // the hidden pointer must stay free (a caught one is held in the window's centre)
+        win32::platform::window::cursor_drawn(true);
         let from_cd = || {
             use std::io::Read;
             let mut data = Vec::new();
