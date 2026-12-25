@@ -29,6 +29,7 @@ static ID: Identity = Identity {
     cd_folder: None,
     // the CD's volume label and serial (GetVolumeInformationA): the first of the five CDs; the serial number is not known yet (PLAN.md)
     cd: Some(("GRANNY1", 0)),
+    discs: &["GRANNY1", "GRANNY2", "GRANNY3", "GRANNY4", "GRANNY5"],
     computer_name: "PC",
     // not known yet: the EXE holds no key's name as plain text (PLAN.md)
     registry_key: r"HKEY_LOCAL_MACHINE\Software\Granny",

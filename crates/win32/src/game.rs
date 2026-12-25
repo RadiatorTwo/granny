@@ -29,6 +29,9 @@ pub struct Identity {
     pub cd_folder: Option<&'static str>,
     /// the CD's volume label and serial number (games check them), if the game has a CD
     pub cd: Option<(&'static str, u32)>,
+    /// the volume labels of the game's CDs in order, when it has more than one ("GRANNY1", ...);
+    /// empty: one CD
+    pub discs: &'static [&'static str],
     /// GetComputerNameA
     pub computer_name: &'static str,
     /// the game's registry key: "HKEY_LOCAL_MACHINE\\Software\\Electronic Arts\\Future Cop"

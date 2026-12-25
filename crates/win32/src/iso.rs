@@ -29,6 +29,8 @@ pub struct Iso {
     /// UDF: the sector its partition starts at
     udf: Option<u32>,
     root: Entry,
+    /// the volume's label (ISO 9660)
+    label: String,
 }
 
 /// The layouts an image can have: (sector size, data offset).
@@ -48,6 +50,7 @@ impl Iso {
                 joliet: false,
                 udf: None,
                 root: Entry::default(),
+                label: String::new(),
             };
             if iso.descriptors().is_some() || iso.udf_descriptors().is_some() {
                 return Some(iso);
@@ -67,6 +70,12 @@ impl Iso {
             }
             match d[0] {
                 1 if !found => {
+                    self.label = d[40..72]
+                        .iter()
+                        .map(|&b| b as char)
+                        .collect::<String>()
+                        .trim_end_matches([' ', '\0'])
+                        .to_string();
                     self.root = record(&d[156..], false)?;
                     found = true;
                 }
@@ -185,6 +194,11 @@ impl Iso {
             .seek(SeekFrom::Start(n as u64 * self.sector_size + self.data_at))?;
         self.file.read_exact(&mut b)?;
         Ok(b)
+    }
+
+    /// The volume's label (ISO 9660: the primary descriptor's, without the padding; UDF: "").
+    pub fn label(&self) -> &str {
+        &self.label
     }
 
     pub fn root(&self) -> Entry {

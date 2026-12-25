@@ -176,6 +176,132 @@ fn data_track(image: &Path) -> PathBuf {
         .unwrap_or_else(|| image.to_path_buf())
 }
 
+/// The label of the CD image `image` (a .cue: of its data track); an error names what is wrong.
+pub fn image_label(image: &Path) -> Result<String, String> {
+    let track = data_track(image);
+    if !track.is_file() {
+        return Err(if track == image {
+            format!("{} is missing", image.display())
+        } else {
+            format!(
+                "{}: named by {}, is missing",
+                track.display(),
+                image.display()
+            )
+        });
+    }
+    Iso::open(&track)
+        .map(|iso| iso.label().to_string())
+        .ok_or_else(|| format!("{} is not a CD image", image.display()))
+}
+
+fn has_ext(p: &Path, exts: &[&str]) -> bool {
+    p.extension()
+        .is_some_and(|e| exts.iter().any(|x| e.eq_ignore_ascii_case(x)))
+}
+
+/// The CD images in the folder `dir` (not below it), in the order of their names: a .cue
+/// stands for the file it names, which is not listed again.
+fn images_in(dir: &Path) -> Vec<PathBuf> {
+    let Ok(d) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut files: Vec<PathBuf> = d
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .map(|e| e.path())
+        .collect();
+    files.sort();
+    let cues: Vec<&PathBuf> = files.iter().filter(|p| has_ext(p, &["cue"])).collect();
+    let named: Vec<PathBuf> = cues.iter().map(|c| data_track(c)).collect();
+    files
+        .iter()
+        .filter(|p| {
+            has_ext(p, &["cue"])
+                || (has_ext(p, &["iso", "bin", "img", "mdf"])
+                    && !named.iter().any(|n| same(n, p)))
+        })
+        .cloned()
+        .collect()
+}
+
+/// The .cue beside the image file `image` that names it, else `image` itself.
+fn its_cue(image: &Path) -> PathBuf {
+    if has_ext(image, &["cue"]) {
+        return image.to_path_buf();
+    }
+    image
+        .parent()
+        .map(images_in)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|c| has_ext(c, &["cue"]) && same(&data_track(c), image))
+        .unwrap_or_else(|| image.to_path_buf())
+}
+
+/// The images of `Identity::discs`, in their order, looked for by label around `first`: in its
+/// folder, in the folder above and in that one's folders. A .cue stands for its .bin. `first`
+/// keeps its place; of two images of a CD the first found is taken; what is no CD image or
+/// another CD's is passed over.
+pub fn find_discs(first: &Path) -> Vec<Option<PathBuf>> {
+    let labels = id().discs;
+    let mut found: Vec<Option<PathBuf>> = vec![None; labels.len()];
+    let mut places = vec![its_cue(first)];
+    if let Some(dir) = first.parent() {
+        places.extend(images_in(dir));
+        if let Some(up) = dir.parent() {
+            places.extend(images_in(up));
+            let mut dirs: Vec<PathBuf> = std::fs::read_dir(up)
+                .map(|d| {
+                    d.flatten()
+                        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+                        .map(|e| e.path())
+                        .collect()
+                })
+                .unwrap_or_default();
+            dirs.sort();
+            for d in dirs.iter().filter(|d| !same(d, dir)) {
+                places.extend(images_in(d));
+            }
+        }
+    }
+    for image in places {
+        let Ok(label) = image_label(&image) else {
+            continue;
+        };
+        let slot = labels.iter().position(|l| l.eq_ignore_ascii_case(&label));
+        if let Some(k) = slot
+            && found[k].is_none()
+        {
+            found[k] = Some(image);
+        }
+    }
+    found
+}
+
+/// The file the launcher keeps the images in, next to the program.
+pub const DISCS_FILE: &str = "launcher.cfg";
+
+/// The images the launcher saved in `dir` (its lines `disc1=`...), in `Identity::discs`'
+/// order; None for a CD without a line and for an image that is no longer there.
+pub fn saved_discs(dir: &Path) -> Vec<Option<PathBuf>> {
+    let mut out = vec![None; id().discs.len()];
+    let text = std::fs::read_to_string(dir.join(DISCS_FILE)).unwrap_or_default();
+    for line in text.lines() {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let n = key.strip_prefix("disc").and_then(|n| n.parse::<usize>().ok());
+        let path = Path::new(value.trim_end_matches('\r'));
+        if let Some(slot) = n.and_then(|n| out.get_mut(n.wrapping_sub(1)))
+            && path.is_file()
+        {
+            *slot = Some(path.to_path_buf());
+        }
+    }
+    out
+}
+
 /// The CD's music into `root`'s Music folder once (`crate::music`): from the image the player
 /// chose, else from one in `root` or next to our program. Without one the game has no music.
 pub fn music(root: &Path, image: Option<&Path>) {

@@ -111,3 +111,122 @@ fn cd2_is_not_the_install_disc() {
     assert!(!root.join("Granny").join("CRUX.EXE").exists());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A CD image of 18 sectors with the label `label` and an empty top folder.
+fn built_image(path: &Path, label: &str) {
+    let mut d = vec![0u8; 18 * 2048];
+    let pvd = &mut d[16 * 2048..17 * 2048];
+    pvd[..7].copy_from_slice(b"\x01CD001\x01");
+    pvd[40..72].fill(b' ');
+    pvd[40..40 + label.len()].copy_from_slice(label.as_bytes());
+    // the top folder's record: 34 bytes, a folder, its name the byte 0
+    pvd[156] = 34;
+    pvd[156 + 2] = 18;
+    pvd[156 + 10..156 + 14].copy_from_slice(&2048u32.to_le_bytes());
+    pvd[156 + 25] = 2;
+    pvd[156 + 32] = 1;
+    d[17 * 2048..17 * 2048 + 7].copy_from_slice(b"\xffCD001\x01");
+    std::fs::write(path, d).unwrap();
+}
+
+#[test]
+fn label_of_a_built_image() {
+    let dir = temp("label");
+    let image = dir.join("test.iso");
+    built_image(&image, "TESTDISC");
+    assert_eq!(win32::iso::Iso::open(&image).unwrap().label(), "TESTDISC");
+    assert_eq!(win32::setup::image_label(&image).unwrap(), "TESTDISC");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn finds_all_five_from_the_first() {
+    game();
+    let Some(first) = cd(1) else { return };
+    let found = win32::setup::find_discs(&first);
+    assert_eq!(found.len(), 5);
+    for (n, p) in found.iter().enumerate() {
+        let p = p.as_ref().unwrap_or_else(|| panic!("CD {} not found", n + 1));
+        assert!(p.extension().unwrap().eq_ignore_ascii_case("cue"), "{}", p.display());
+        assert_eq!(
+            win32::setup::image_label(p).unwrap(),
+            format!("GRANNY{}", n + 1)
+        );
+    }
+    assert_eq!(found[0].as_deref(), Some(first.as_path()));
+}
+
+#[test]
+fn finds_them_from_the_bin_too() {
+    game();
+    let Some(first) = cd(1) else { return };
+    let found = win32::setup::find_discs(&bin(&first));
+    // the .cue that names the .bin stands for it
+    assert_eq!(found[0].as_deref(), Some(first.as_path()));
+    assert!(found.iter().all(Option::is_some));
+}
+
+#[test]
+fn cue_without_its_bin() {
+    let dir = temp("cue");
+    let cue = dir.join("a.cue");
+    std::fs::write(&cue, "FILE \"gone.bin\" BINARY\n  TRACK 01 MODE1/2352\n").unwrap();
+    let e = win32::setup::image_label(&cue).unwrap_err();
+    assert!(e.contains("gone.bin") && e.contains("missing"), "{e}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn strangers_are_passed_over() {
+    game();
+    let dir = temp("strangers");
+    let image = dir.join("testdisc.iso");
+    built_image(&image, "TESTDISC");
+    std::fs::write(dir.join("x.iso"), "no image").unwrap();
+    std::fs::write(dir.join("b.cue"), "FILE \"gone.bin\" BINARY\n").unwrap();
+    assert_eq!(win32::setup::find_discs(&image), vec![None; 5]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn the_first_of_two_copies() {
+    game();
+    let dir = temp("copies");
+    std::fs::create_dir_all(dir.join("a")).unwrap();
+    std::fs::create_dir_all(dir.join("b")).unwrap();
+    // the label in another case, as a tool may write it
+    built_image(&dir.join("b").join("two.iso"), "granny2");
+    built_image(&dir.join("a").join("two.iso"), "GRANNY2");
+    built_image(&dir.join("a").join("one.iso"), "GRANNY1");
+    let found = win32::setup::find_discs(&dir.join("a").join("one.iso"));
+    assert_eq!(found[0], Some(dir.join("a").join("one.iso")));
+    assert_eq!(found[1], Some(dir.join("a").join("two.iso")));
+    assert_eq!(found[2], None);
+    // the image chosen keeps its place over a copy found first
+    let found = win32::setup::find_discs(&dir.join("b").join("two.iso"));
+    assert_eq!(found[1], Some(dir.join("b").join("two.iso")));
+    assert_eq!(found[0], Some(dir.join("a").join("one.iso")));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn saved_discs_reads_the_launchers_file() {
+    game();
+    let dir = temp("saved");
+    let image = dir.join("Granny (Disc 1)!.iso");
+    built_image(&image, "GRANNY1");
+    std::fs::write(
+        dir.join(win32::setup::DISCS_FILE),
+        format!(
+            "image=x\r\ndisc1={}\r\ndisc2=\ndisc3=C:\\gone (1)!.cue\ndisc9=x\n",
+            image.display()
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        win32::setup::saved_discs(&dir),
+        vec![Some(image), None, None, None, None]
+    );
+    assert_eq!(win32::setup::saved_discs(&dir.join("none")), vec![None; 5]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
